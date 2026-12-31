@@ -25,9 +25,9 @@ export function EngineChoice({ tv = false }: { tv?: boolean }) {
 
   const engineLabel = tr("player.directEngine");
   const engineOptions = [
-    { value: "auto", label: tr("player.engineAuto") },
-    { value: "native", label: tr("player.engineNative") },
-    { value: "web", label: tr("player.engineWeb") },
+    { value: "auto", label: "自动（AV优先）" },
+    { value: "avplayer", label: "AVPlayer" },
+    { value: "mpv", label: "MPV" },
   ] as const;
 
   const decoderLabel = tr("player.decoderMode");
