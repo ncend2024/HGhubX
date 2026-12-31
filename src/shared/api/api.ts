@@ -688,6 +688,8 @@ export const api = {
     invoke<{ ok: boolean; restartRequired: boolean }>("install_desktop_update", { expectedTag, attemptId, onProgress }),
   cancelDesktopUpdate: (attemptId: number) => invoke<boolean>("cancel_desktop_update", { attemptId }),
   openUrl: (url: string) => call<void>("open_url", { url }),
+  /* 源广场嵌网页（iOS 原生 WKWebView；非 iOS 走外部浏览器打开广场） */
+  openSourcePlaza: () => call<void>("open_source_plaza"),
 
   /* 官方语言包：仅拉取官方 Release 目录与下载校验，不开放任意第三方 URL / 文件导入 */
   i18nFetchRegistry: (forceRefresh = false) =>

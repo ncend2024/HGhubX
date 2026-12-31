@@ -189,6 +189,9 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
   const { capabilities, activeSource } = useSourceState();
   const { stack } = useNavigationStack();
   const toast = useToast();
+  const openSourcePlaza = useCallback(() => {
+    void api.openSourcePlaza().catch(() => toast("源广场打开失败，请重试", "info"));
+  }, [toast]);
   const { preferences: contentPrefs } = useContentPreferences();
   const [scrolled, setScrolled] = useState(false);
   const scrolledRef = useRef(false);
@@ -895,8 +898,16 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
       case "content":
         return section("content", contentSummary, () => <ContentPreferencesSettings />, clustered);
       case "sources":
-        return section("sources", sourceSummary, () => (wideDesktop ? (
-            (sourcesGroupVisited || sourcesVisible) ? (
+        return section("sources", sourceSummary, () => (wideDesktop ? (<>
+            <Button onClick={openSourcePlaza} className="ios-settings-row text-left pressable">
+              <span className="ios-setting-icon"><IGlobe size={16} /></span>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] text-on">源广场</div>
+                <div className="text-[12px] text-mut truncate">登录后挑选、解锁并导入视频源</div>
+              </div>
+              <IChevR size={15} className="text-mut" />
+            </Button>
+            {(sourcesGroupVisited || sourcesVisible) ? (
               <Suspense fallback={<div className="flex justify-center py-8"><Loader className="w-6 h-6" /></div>}>
                 <SourceManager
                   embedded
@@ -910,13 +921,21 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
                   onToggleAutoLine={handleToggleAutoLine}
                 />
               </Suspense>
-            ) : null
-          ) : <>
+            ) : null}
+          </>) : <>
             <Button onClick={() => setSourceOpen(true)} className="ios-settings-row text-left pressable">
               <span className="ios-setting-icon"><ILink size={16} /></span>
               <div className="flex-1 min-w-0">
                 <div className="text-[14px] text-on">{tr("nav.sources")}</div>
                 <div className="text-[12px] text-mut truncate">{sourceHint || tr("common.notSet")}</div>
+              </div>
+              <IChevR size={15} className="text-mut" />
+            </Button>
+            <Button onClick={openSourcePlaza} className="ios-settings-row text-left pressable">
+              <span className="ios-setting-icon"><IGlobe size={16} /></span>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] text-on">源广场</div>
+                <div className="text-[12px] text-mut truncate">登录后挑选、解锁并导入视频源</div>
               </div>
               <IChevR size={15} className="text-mut" />
             </Button>
