@@ -212,14 +212,26 @@ export default function SourceManager({
   const [cookieBySource, setCookieBySource] = useState<ReadonlyMap<string, SourceCookieOverviewItem>>(() => new Map());
   const [subscription, setSubscription] = useState<SubscriptionPreview | null>(null);
   const [sourceQuery, setSourceQuery] = useState("");
-  const [sourceFilter, setFilter] = useState("all");
+  const [sourceFilter, setFilter] = useState(() => {
+    try { return localStorage.getItem("hghubx.sourceFilter") || "all"; } catch { return "all"; }
+  });
   const [filterGroups, setFilterGroups] = useState(EMPTY_GROUP_SELECTION);
   const [importGroups, setImportGroups] = useState<GroupSelection | null>(null);
   const setSourceFilter = (next: string) => {
     setFilter(next);
+    try { localStorage.setItem("hghubx.sourceFilter", next); } catch { /* ignore */ }
     setFilterGroups(EMPTY_GROUP_SELECTION);
   };
   const [organization, setOrganization] = useState(EMPTY_ORGANIZATION);
+  const [lastUsedAt, setLastUsedAt] = useState<Record<string, number>>(() => {
+    try { return JSON.parse(localStorage.getItem("hghubx.sourceLastUsed") || "{}"); } catch { return {}; }
+  });
+  const [plazaNewCount, setPlazaNewCount] = useState(() => {
+    try { return (JSON.parse(localStorage.getItem("hghubx.plazaNewSources") || "[]") as string[]).length; } catch { return 0; }
+  });
+  const [delistedIds, setDelistedIds] = useState<ReadonlySet<string>>(() => {
+    try { return new Set(JSON.parse(localStorage.getItem("hghubx.delistedSources") || "[]")); } catch { return new Set(); }
+  });
   const [organizationError, setOrganizationError] = useState("");
   const [organizationView, setOrganizationView] = useState<OrganizationView | null>(null);
   const organizationTrigger = useRef<HTMLButtonElement | null>(null);
@@ -295,7 +307,6 @@ export default function SourceManager({
       setCookieManagerOpen(false);
       setSubscription(null);
       setSourceQuery("");
-      setSourceFilter("all");
       setOrganizationView(null);
       organizationTrigger.current = null;
       setManaging(false);
@@ -307,6 +318,74 @@ export default function SourceManager({
       setMenuPos(null);
     }
   }, [open, loadCookieOverview]);
+
+  useEffect(() => {
+    const activeId = state?.activeSourceId;
+    if (!activeId) return;
+    setLastUsedAt(prev => {
+      if (prev[activeId] && Date.now() - prev[activeId] < 60000) return prev;
+      const next = { ...prev, [activeId]: Date.now() };
+      try { localStorage.setItem("hghubx.sourceLastUsed", JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }, [state?.activeSourceId]);
+
+  useEffect(() => {
+    if (!open || !state?.sources.length) return;
+    const today = new Date().toDateString();
+    try {
+      if (localStorage.getItem("hghubx.sourceAutoUpdateDay") === today) return;
+      localStorage.setItem("hghubx.sourceAutoUpdateDay", today);
+    } catch { return; }
+    void (async () => {
+      try {
+        const versions = await api.plazaCatalogVersions();
+        if (!versions.length) return;
+        const latest = new Map(versions);
+        const cmp = (a: string, b: string) => {
+          const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
+          for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+            const d = (pa[i] || 0) - (pb[i] || 0);
+            if (d) return d;
+          }
+          return 0;
+        };
+        const installedIds = new Set(state.sources.map(src => src.id));
+        try {
+          const seenRaw = localStorage.getItem("hghubx.plazaSeenSources");
+          if (seenRaw === null) {
+            localStorage.setItem("hghubx.plazaSeenSources", JSON.stringify([...latest.keys()]));
+          } else {
+            const seen = new Set(JSON.parse(seenRaw) as string[]);
+            const fresh = [...latest.keys()].filter(slug => !seen.has(slug) && !installedIds.has(slug));
+            if (fresh.length) {
+              const pending = [...new Set([...JSON.parse(localStorage.getItem("hghubx.plazaNewSources") || "[]") as string[], ...fresh])];
+              localStorage.setItem("hghubx.plazaNewSources", JSON.stringify(pending));
+              setPlazaNewCount(pending.length);
+            }
+            localStorage.setItem("hghubx.plazaSeenSources", JSON.stringify([...latest.keys()]));
+          }
+        } catch { /* ignore */ }
+        const delisted = state.sources.filter(src => src.updateUrls.length && !latest.has(src.id)).map(src => src.id);
+        setDelistedIds(new Set(delisted));
+        try { localStorage.setItem("hghubx.delistedSources", JSON.stringify(delisted)); } catch { /* ignore */ }
+        let updated = 0;
+        for (const src of state.sources) {
+          const v = latest.get(src.id);
+          if (!v || !src.updateUrls.length || cmp(v, src.version) <= 0) continue;
+          try {
+            const r = await api.sourceCheckUpdate(src.id);
+            if (r.updated) updated++;
+          } catch { /* keep old version */ }
+        }
+        if (updated > 0) {
+          notifySourceChanged(await load(false));
+          toast(`${updated} 个源已自动更新`, "ok");
+        }
+      } catch { /* catalog unreachable: skip silently */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, !!state?.sources.length]);
 
   useEffect(() => {
     if (!open) return;
@@ -1140,9 +1219,10 @@ export default function SourceManager({
         hidden={!!organizationView}
         className={embedded ? "px-5 py-4 space-y-4" : "flex-1 min-h-0 scroll-y overflow-y-auto p-4 space-y-4"}
       >
-        <Button variant="primary" disabled={sourceActionsBusy} onClick={() => { void api.openSourcePlaza().catch(() => toast("源广场打开失败，请重试", "info")); }} className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold">
+        <Button variant="primary" disabled={sourceActionsBusy} onClick={() => { setPlazaNewCount(0); try { localStorage.removeItem("hghubx.plazaNewSources"); } catch { /* ignore */ } void api.openSourcePlaza().catch(() => toast("源广场打开失败，请重试", "info")); }} className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold">
           <IGlobe size={15} />
           <span>源广场（登录后挑选、解锁并导入）</span>
+          {plazaNewCount > 0 && <span className="src-badge bg-danger text-white">{plazaNewCount} 个新源</span>}
         </Button>
         {showImportCard && (
           <div className={embedded ? "rounded-(--r-md) bg-s2 border border-[var(--ios-edge)] p-4 space-y-3" : "ios-surface rounded-(--r-md) bg-s2 p-3.5 space-y-2.5"}>
@@ -1315,6 +1395,8 @@ export default function SourceManager({
                 value={activeFilter} onChange={setSourceFilter} className="flex-1 min-w-[168px]" groups={[
                   { options: [
                     { value: "all", label: tr("common.all") },
+                    ...organization.groups.map(group => ({ value: group.id, label: group.name })),
+                    ...(organization.groups.length > 1 ? [{ value: "multi", label: tr("source.groupsFilter") }] : []),
                     { value: "pinned", label: tr("source.pinned") },
                     { value: "ungrouped", label: tr("settings.ungrouped") },
                     { value: "archived", label: tr("source.archived") },
@@ -1323,12 +1405,6 @@ export default function SourceManager({
                     { value: "check-failed", label: tr("source.checkFailed") },
                     { value: "check-passed", label: tr("settings.checkPassed") },
                   ] },
-                  ...(organization.groups.length ? [{ label: tr("source.customGroups"),
-                    options: [
-                      ...(organization.groups.length > 1 ? [{ value: "multi", label: tr("source.groupsFilter") }] : []),
-                      ...organization.groups.map(group => ({ value: group.id, label: group.name })),
-                    ],
-                  }] : []),
                 ]} />
               {!managing && <Button variant="secondary" className={isMobile ? "min-h-12 text-[13px] font-medium" : "min-h-[38px] text-[13px] font-medium"} onClick={event => showOrganizationView({ kind: "groups" }, event.currentTarget)}>
                 {tr("source.manageGroups")}
@@ -1531,6 +1607,14 @@ export default function SourceManager({
                       {entry.archived && (
                         <span className="src-badge bg-s3 text-mut">{tr("source.archived")}</span>
                       )}
+                      {delistedIds.has(src.id) && (
+                        <span className="src-badge bg-s3 text-mut">已下架</span>
+                      )}
+                      {lastUsedAt[src.id] && (() => {
+                        const mins = Math.floor((Date.now() - lastUsedAt[src.id]) / 60000);
+                        const label = mins < 60 ? "刚刚用过" : mins < 1440 ? `${Math.floor(mins / 60)} 小时前用过` : `${Math.floor(mins / 1440)} 天前用过`;
+                        return <span className="src-badge bg-s3 text-mut">{label}</span>;
+                      })()}
                       {isDemoOfflineSource(src) && (
                         <span className="src-badge src-badge-demo">{tr("common.demo")}</span>
                       )}
