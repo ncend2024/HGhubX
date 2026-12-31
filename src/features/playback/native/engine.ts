@@ -5,7 +5,7 @@ import { isDirectMediaUrl, isFlvMediaUrl } from "../mediaTransport";
 
 export const nativePlatform = isAndroid || isIos || isHarmony || ["windows", "macos", "linux"].includes(platform);
 
-export type Preference = "auto" | "native" | "web";
+export type Preference = "auto" | "avplayer" | "mpv" | "native" | "web";
 export type DecoderMode = "auto" | "hw-copy" | "sw";
 export type NativeBackend = "mpv" | "media3" | "avplayer" | "none";
 export type NativeProtocol = "direct" | "hls" | "flv";
@@ -90,7 +90,9 @@ export function subscribeNativeEngine(listener: () => void): () => void {
 export function preference(): Preference {
   try {
     const mode = localStorage.getItem(STORAGE_KEYS.directPlayer);
-    if (mode === "web" || mode === "native") return mode;
+    if (mode === "avplayer" || mode === "mpv") return mode;
+    if (mode === "native") return "auto"; // legacy 系统优先 -> 自动（AV优先）
+    if (mode === "web") return "auto"; // legacy 兼容模式隐藏，web 仅兜底
   } catch { /* private context */ }
   return "auto";
 }
@@ -282,9 +284,10 @@ export function shouldStartNative(
   src = "",
 ): boolean {
   if (pref === "web") return false;
-  if (capabilities.backend === "avplayer" && isAvPlayerUnsupportedSource(src)) return false;
+  if (pref === "avplayer" && isAvPlayerUnsupportedSource(src)) return false; // AV 不兼容 -> web 兜底
+  if (pref === "mpv") return capabilities.available && capabilities.protocols.includes(protocol);
   if (!capabilities.available || !capabilities.protocols.includes(protocol)) return false;
-  if (pref === "native") return true;
+  if (pref === "native" || pref === "avplayer") return true;
   // On Android/iOS/HarmonyOS, native underlay renders beneath the WebView so DOM pixel-readback effects
   // (PictureEnhancement / AmbientGlow) require WebView unless the user forces native.
   if ((isAndroid || isIos || isHarmony) && hasWebOnlyEffects) return false;
