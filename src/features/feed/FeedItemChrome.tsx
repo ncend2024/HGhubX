@@ -4,7 +4,8 @@ import { PreferenceStorageNotice } from "../../shared/ui/PreferenceStorageNotice
 import { Loader } from "../../shared/ui/ios/effects";
 import { fmt } from "../../shared/api/api";
 import type { Post } from "../../shared/api/types";
-import { useNavigationActions, usePreferences, useSourceState, type Toast } from "../../shared/model/store";
+import { useNavigationActions, usePreferences, useSourceState, useToast, type Toast } from "../../shared/model/store";
+import { toggleFollow, useFollowSeries } from "../follow/followStore";
 import { isPlaybackButtonAlwaysVisible, type PlaybackButton } from "../../shared/model/playbackControls";
 import { BufferingIndicator, PlaybackProgress, playbackLockRightInset, type PlaybackClock } from "../playback";
 import {
@@ -79,6 +80,7 @@ type Props = {
   curEp: number;
   duration: number;
   meta: FeedMeta;
+  videoId?: number;
   post?: Post;
   hevcUrl?: string;
   preferHevc?: boolean;
@@ -133,7 +135,7 @@ type Props = {
 
 const FeedItemChrome = memo(function FeedItemChrome({
   isActive, pageActive = true, isDesktop, fs, clean, controlsLocked, idle, rotated, mode, kind, title, index, effectiveLength, bottomInset,
-  curEp, duration, meta, post, desktopScrubbing = false,
+  curEp, duration, meta, videoId, post, desktopScrubbing = false,
   landscapeVideo, capsuleOn, zoom, setZoom,
   liked, collected, likePending, collectPending, heartBurst, likeCount, collectCount,
   paused, onTogglePlay, waiting, err, scrubbing: isScrubbing, scrubPreview, scrub = null, barPct = null, barRef, playbackClock,
@@ -144,6 +146,14 @@ const FeedItemChrome = memo(function FeedItemChrome({
   const { capabilities, activeSource } = useSourceState();
   const { hiddenPlaybackButtons } = usePreferences();
   const { push } = useNavigationActions();
+  const toast = useToast();
+  const followList = useFollowSeries();
+  const following = Boolean(activeSource && videoId && followList.some((i) => i.sourceId === activeSource.id && i.videoId === videoId));
+  const onToggleFollow = () => {
+    if (!activeSource || !videoId) return;
+    const added = toggleFollow({ sourceId: activeSource.id, videoId, title: meta.title, cover: meta.cover, episodeCount: meta.episodes.length });
+    toast(added ? "🔔 已加入追剧" : "🔕 已取消追剧", "info", "playback-hint");
+  };
   const isHidden = (button: PlaybackButton) => !isDesktop
     && !isPlaybackButtonAlwaysVisible(button)
     && hiddenPlaybackButtons.includes(button);
@@ -248,6 +258,12 @@ const FeedItemChrome = memo(function FeedItemChrome({
             {collected ? <IStarF size={27} className="hg-gold" /> : <IStar size={27} className="hg-ink hg-ov-shadow" />}
             <span className="text-[12px] text-white/95 hg-ov-shadow-strong tabular-nums">{fmt(collectCount)}</span>
           </Button>}
+          {kind === "video" && meta.episodes.length > 1 && (
+            <Button onClick={onToggleFollow} className="flex flex-col items-center gap-1 pressable" aria-pressed={following} aria-label="追剧">
+              <span className="text-[24px] leading-none" style={{ filter: following ? "none" : "grayscale(1) opacity(.85)" }}>🔔</span>
+              <span className="text-[12px] text-white/95 hg-ov-shadow-strong">追剧</span>
+            </Button>
+          )}
           {capabilities.detail.comments && !isHidden("comments") && (
             <Button onClick={() => setPanel("comments")} className="mobile-action-comments flex flex-col items-center gap-1 pressable" aria-label={tr("feed.commentsWithValue", fmt(meta.comment))}>
               <IComment size={27} className="hg-ink hg-ov-shadow" />
