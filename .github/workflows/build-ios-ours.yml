@@ -15,14 +15,14 @@ jobs:
       HGHUBX_SKIP_TYPECHECK: "1"
       APPLE_DEVELOPMENT_TEAM: "ABCDE12345"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Show Xcode version
         run: xcodebuild -version && xcodebuild -showsdks | grep -i iphoneos || true
       - uses: ./.github/actions/setup-node-pnpm
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
-      - uses: swatinem/rust-cache@v2
+      - uses: swatinem/rust-cache@v2.9.3
         continue-on-error: true
         timeout-minutes: 8
         with:
@@ -33,11 +33,13 @@ jobs:
         env:
           HGHUBX_IOS_MPV: "1"
         run: |
-          VERSION="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          BASE="$(node -p "require('./src-tauri/tauri.conf.json').version.split('+')[0]")"
+          VERSION="${BASE}+plaza.1"
+          node scripts/set-version.mjs "$VERSION"
           echo "Building HGhubX $VERSION"
           bash scripts/build-ios-unsigned.sh "$VERSION"
           ls -lh artifacts/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: HGhubX-ios-ipa
           path: artifacts/*.ipa
