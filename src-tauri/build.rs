@@ -30,15 +30,16 @@ fn main() {
             .file("src/ios_media_session.m")
             .flag("-fobjc-arc")
             .compile("hghubx_ios_media_session");
-        let native_player_src = if std::env::var_os("CARGO_FEATURE_IOS_MPV").is_some() {
-            "src/ios_mpv_player.m"
-        } else {
-            "src/ios_native_player.m"
-        };
         cc::Build::new()
-            .file(native_player_src)
+            .file("src/ios_native_player.m")
             .flag("-fobjc-arc")
             .compile("hghubx_ios_native_player");
+        if std::env::var_os("CARGO_FEATURE_IOS_MPV").is_some() {
+            cc::Build::new()
+                .file("src/ios_mpv_player.m")
+                .flag("-fobjc-arc")
+                .compile("hghubx_ios_mpv_player");
+        }
         cc::Build::new()
             .file("src/ios_browser_fetch.m")
             .flag("-fobjc-arc")
