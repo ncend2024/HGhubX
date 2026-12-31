@@ -384,6 +384,54 @@ fn sync_window_surface_icon(
     Ok(())
 }
 
+/// 源广场嵌网页（老爷自用 fork）：iOS 原生 WKWebView 全屏打开 hub.zxsos.codes，
+/// 带 Safari UA、持久化登录态；广场内 hghubx:// 导入深链经回调交回
+/// deliver_deep_link 走现成预览安装流程。非 iOS 退回外部浏览器打开广场网址。
+#[cfg(target_os = "ios")]
+extern "C" {
+    fn hghubx_ios_open_source_plaza() -> std::ffi::c_int;
+    fn hghubx_ios_plaza_set_deep_link_callback(
+        cb: extern "C" fn(*const std::ffi::c_char),
+    );
+}
+
+#[cfg(target_os = "ios")]
+static PLAZA_APP_HANDLE: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
+
+#[cfg(target_os = "ios")]
+extern "C" fn on_plaza_deep_link(url: *const std::ffi::c_char) {
+    if url.is_null() {
+        return;
+    }
+    // SAFETY: ios_plaza.m 在主线程回调，传入的 UTF-8 C 字符串在回调期间有效。
+    let raw = unsafe { std::ffi::CStr::from_ptr(url) };
+    if let (Ok(raw), Some(app)) = (raw.to_str(), PLAZA_APP_HANDLE.get()) {
+        deliver_deep_link(app, raw);
+    }
+}
+
+#[tauri::command]
+async fn open_source_plaza(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "ios")]
+    {
+        let _ = PLAZA_APP_HANDLE.set(app);
+        // SAFETY: 注册函数指针并在主线程 present modal，无共享可变状态。
+        let opened = unsafe {
+            hghubx_ios_plaza_set_deep_link_callback(on_plaza_deep_link);
+            hghubx_ios_open_source_plaza()
+        };
+        if opened != 0 {
+            Ok(())
+        } else {
+            Err("源广场打开失败：无可用窗口".to_string())
+        }
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        api::update::open_url(app, "https://hub.zxsos.codes".to_string()).await
+    }
+}
+
 /// 桌面端将已打开的安全验证小窗置前聚焦（移动端为空操作）。
 #[tauri::command]
 fn browser_verify_focus() -> Result<(), String> {
@@ -1053,6 +1101,7 @@ pub fn run() {
             set_system_bar_theme,
             sync_app_theme,
             sync_window_surface_icon,
+            open_source_plaza,
             browser_verify_focus,
             browser_verify_cancel,
             source::commands::browser_verify_confirm,
