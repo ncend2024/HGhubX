@@ -38,6 +38,7 @@ import { ActiveSourcePill } from "../../shared/ui/ActiveSourcePill";
 import { LocalSearchInput } from "../../shared/ui/LocalSearchInput";
 import { ScrollEdgeButtons } from "../../shared/ui/ScrollEdgeButtons";
 import AppUpdateDot from "../../shared/ui/AppUpdateDot";
+import { followNewCount, markFollowSeen, useFollowSeries } from "../follow/followStore";
 import { MediaCard, VirtualMediaGrid } from "../../shared/ui/cards";
 import { classifyCoverAspect, type CoverAspect } from "../../shared/ui/coverFit";
 import { cardEpisodeLabel } from "../../shared/lib/episodeDisplay";
@@ -104,6 +105,8 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
    * 也让快照在真实源就绪后的同一轮渲染里同步上屏（#386）。 */
   const sourceReady = sourceStateStatus !== "loading";
   const [tab, setTab] = useState<"fav" | "history">("fav");
+  const [followOpen, setFollowOpen] = useState(false);
+  const followList = useFollowSeries();
   const [scanOpen, setScanOpen] = useState(false);
   const scanMounted = useDelayedUnmount(scanOpen);
   const [favKind, setFavKind] = useState<"video" | "post">("video");
@@ -2085,7 +2088,10 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
     visibility: filterMenuPlacement.ready ? "visible" : "hidden",
   };
 
+  const followSorted = [...followList].sort((a, b) => Number(b.episodeCount > b.seenEpisodes) - Number(a.episodeCount > a.seenEpisodes));
   const segmentedTabs = (
+    <>
+    <div className="flex items-center gap-2">
     <SegmentedControl
       className={`${compactDesktop ? "" : "mt-4"} ${!isMobile ? "is-compact" : ""} shrink-0`.trim()}
       aria-label={tr("account.myLibrary")}
@@ -2095,6 +2101,28 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
         <Button aria-pressed={tab === k} key={k} onClick={() => { setTab(k); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>{l}</Button>
       ))}
     </SegmentedControl>
+    <Button onClick={() => setFollowOpen(true)} className="ios-filter-pill shrink-0">
+      我的追剧{followNewCount(followList) > 0 ? ` · ${followNewCount(followList)}部更新` : ""}
+    </Button>
+    </div>
+    {(
+      <Modal open={followOpen} label="我的追剧" onClose={() => setFollowOpen(false)}>
+        {followSorted.length === 0 ? <Empty title="还没有追剧" sub="去播放页点铃铛添加" /> : (
+          <div className="flex flex-col gap-2">
+            {followSorted.map((i) => (
+              <Button key={`${i.sourceId}:${i.videoId}`} className="flex items-center gap-3 text-left"
+                onClick={() => { markFollowSeen(i.sourceId, i.videoId, i.episodeCount); setFollowOpen(false);
+                  void activateSourceAndPush(i.sourceId, { kind: "feed", videoIds: [i.videoId], index: 0, title: i.title }); }}>
+                {i.cover ? <img src={i.cover} alt="" className="w-10 h-14 object-cover rounded" /> : null}
+                <span className="flex-1 min-w-0"><span className="block truncate">{i.title}</span>
+                <span className="text-[12px] opacity-70">共{i.episodeCount}集{i.episodeCount > i.seenEpisodes ? " · 新集" : ""}</span></span>
+              </Button>
+            ))}
+          </div>
+        )}
+      </Modal>
+    )}
+    </>
   );
 
   const favKindPills = (
