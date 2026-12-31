@@ -27,7 +27,7 @@ jobs:
         timeout-minutes: 8
         with:
           workspaces: src-tauri -> target
-          key: ios-ours
+          key: ios-ours-macos15
       - uses: ./.github/actions/setup-ios-project
       - name: Build unsigned IPA
         env:
