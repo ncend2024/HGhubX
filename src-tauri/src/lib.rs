@@ -432,6 +432,35 @@ async fn open_source_plaza(app: tauri::AppHandle) -> Result<(), String> {
     }
 }
 
+#[tauri::command]
+async fn plaza_catalog_versions() -> Result<Vec<(String, String)>, String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let body: serde_json::Value = client
+        .get("https://hub.zxsos.codes/api/catalog")
+        .header("User-Agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 16_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.1 Mobile/15E148 Safari/604.1")
+        .send()
+        .await
+        .map_err(|e| e.to_string())?
+        .json()
+        .await
+        .map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    if let Some(items) = body.get("items").and_then(|v| v.as_array()) {
+        for item in items {
+            if let (Some(slug), Some(version)) = (
+                item.get("slug").and_then(|v| v.as_str()),
+                item.get("version").and_then(|v| v.as_str()),
+            ) {
+                out.push((slug.to_string(), version.to_string()));
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// 桌面端将已打开的安全验证小窗置前聚焦（移动端为空操作）。
 #[tauri::command]
 fn browser_verify_focus() -> Result<(), String> {
@@ -1102,6 +1131,7 @@ pub fn run() {
             sync_app_theme,
             sync_window_surface_icon,
             open_source_plaza,
+            plaza_catalog_versions,
             browser_verify_focus,
             browser_verify_cancel,
             source::commands::browser_verify_confirm,
