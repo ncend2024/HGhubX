@@ -809,7 +809,7 @@ static NSString *hg_decoder_mode_label(int mode) {
 
 static HGMpvPlayback *gActivePlayback = nil;
 
-void hghubx_ios_native_player_bind_webview(void *webview_ptr) {
+void hghubx_ios_mpv_player_bind_webview(void *webview_ptr) {
     if (webview_ptr == NULL) return;
     UIView *view = (__bridge UIView *)webview_ptr;
     if ([view isKindOfClass:[WKWebView class]]) {
@@ -817,15 +817,15 @@ void hghubx_ios_native_player_bind_webview(void *webview_ptr) {
     }
 }
 
-void hghubx_ios_native_player_install_pip_callback(HGIosNativePipCallback cb) {
+void hghubx_ios_mpv_player_install_pip_callback(HGIosNativePipCallback cb) {
     gPipCallback = cb;
 }
 
-int hghubx_ios_native_player_is_underlay_active(void) {
+int hghubx_ios_mpv_player_is_underlay_active(void) {
     return atomic_load(&gUnderlayActive);
 }
 
-void hghubx_ios_native_player_relayout(void) {
+void hghubx_ios_mpv_player_relayout(void) {
     if ([NSThread isMainThread]) {
         [gActivePlayback applyLayout];
     } else {
@@ -835,7 +835,7 @@ void hghubx_ios_native_player_relayout(void) {
     }
 }
 
-void hghubx_ios_native_player_free_string(char *ptr) {
+void hghubx_ios_mpv_player_free_string(char *ptr) {
     if (ptr != NULL) {
         free(ptr);
     }
@@ -929,7 +929,7 @@ static char *hg_execute_on_main(
     }
 }
 
-char *hghubx_ios_native_player_request(
+char *hghubx_ios_mpv_player_request(
     const char *session,
     const char *action,
     const char *url,
