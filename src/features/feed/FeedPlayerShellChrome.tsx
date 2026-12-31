@@ -41,6 +41,7 @@ import {
   IBack, IBoltF, IClose, ICompress, IDanmaku, IGlobe, IList, ILockF, IMore, INext, IPauseF, IPip, IPlayF, ISearch, IVol, IVolMute,
 } from "../../shared/ui/icons";
 import { tr } from "../../shared/i18n";
+import { getSeriesSkip, setSeriesSkip } from "./skipStore";
 import { triggerHaptic } from "../../shared/lib/haptics";
 import { hasPlaybackCapability, isDemoOfflineSource } from "../../shared/lib/demoSource";
 import type { LanHandoffPayload } from "../../shared/lan/types";
@@ -841,13 +842,47 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
   );
 });
 
+/* 片头片尾「跳」按钮（老爷）：清晰度/搜视频旁，半透明毛玻璃弹窗向左下浮，浅深色适配，按剧缓存 */
+function SeriesSkipButton({ seriesTitle, getPlayTime }: { seriesTitle?: string; getPlayTime?: () => number }) {
+  const [open, setOpen] = useState(false);
+  const [skip, setSkip] = useState(() => getSeriesSkip(seriesTitle || "") ?? { intro: 0, outro: 0 });
+  useEffect(() => { setSkip(getSeriesSkip(seriesTitle || "") ?? { intro: 0, outro: 0 }); }, [seriesTitle]);
+  if (!seriesTitle) return null;
+  const save = (next: { intro: number; outro: number }) => { setSkip(next); setSeriesSkip(seriesTitle, next); };
+  const row = (label: string, key: "intro" | "outro") => (
+    <div className="flex items-center justify-between gap-2">
+      <span>{label}</span>
+      <span className="flex items-center gap-1">
+        <Button type="button" aria-label={`${label}减5秒`} onClick={() => save({ ...skip, [key]: Math.max(0, skip[key] - 5) })}>−5</Button>
+        <span className="tabular-nums w-12 text-center">{skip[key]}秒</span>
+        <Button type="button" aria-label={`${label}加5秒`} onClick={() => save({ ...skip, [key]: skip[key] + 5 })}>+5</Button>
+        <Button type="button" onClick={() => save({ ...skip, [key]: Math.floor(getPlayTime?.() ?? 0) })}>设为当前</Button>
+      </span>
+    </div>
+  );
+  return (
+    <span className="relative inline-flex">
+      <Button type="button" aria-label="本剧跳过片头片尾" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+        className="feed-top-tool-btn pressable" style={{ borderRadius: "50%", width: 34, height: 34, fontSize: 14, fontWeight: 700 }}>跳</Button>
+      {open && (
+        <span className="absolute right-0 top-[42px] z-50 flex flex-col gap-2 p-3 text-[13px]"
+          style={{ width: 260, borderRadius: 16, background: "color-mix(in srgb, var(--p-s1, #fff) 72%, transparent)", color: "var(--p-on, #111)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", boxShadow: "0 8px 30px rgba(0,0,0,.25)" }}>
+          {row("片头", "intro")}
+          {row("片尾", "outro")}
+          <Button type="button" onClick={() => { setSkip({ intro: 0, outro: 0 }); setSeriesSkip(seriesTitle, null); }}>清除本剧设置</Button>
+        </span>
+      )}
+    </span>
+  );
+}
+
 export const FeedMobileTopTools = memo(function FeedMobileTopTools({
   isDesktop, controlsLocked, active, fs, idle, rotated, vpLandscape = false, clean, inline = false,
   currentQuality, onToggleQuality, qualityPlan, qualityOptions: rawQualityOptions, activeQuality: rawActiveQuality = null,
   qualityMode: rawQualityMode, qualityPillLabel: rawQualityPillLabel,
   onSelectQuality, qualityMenuOpen = false, onOpenQualityMenu,
   muted = false, onToggleMuted, onLock, onOpenMore,
-  playbackDisabled = false, searchLabel, onSearch,
+  playbackDisabled = false, searchLabel, onSearch, seriesTitle, getPlayTime,
 }: {
   isDesktop: boolean;
   controlsLocked: boolean;
@@ -875,6 +910,8 @@ export const FeedMobileTopTools = memo(function FeedMobileTopTools({
   playbackDisabled?: boolean;
   searchLabel?: string;
   onSearch?: () => void;
+  seriesTitle?: string;
+  getPlayTime?: () => number;
 }) {
   const { hiddenPlaybackButtons } = usePreferences();
   const toast = useToast();
@@ -913,6 +950,7 @@ export const FeedMobileTopTools = memo(function FeedMobileTopTools({
           ? "calc(max(var(--sab, 0px), var(--native-sab, 0px), env(safe-area-inset-bottom, 0px)) + 12px)"
           : "calc(max(var(--sar, 0px), var(--native-sar, 0px), env(safe-area-inset-right, 0px)) + 12px)",
       }}>
+      <SeriesSkipButton seriesTitle={seriesTitle} getPlayTime={getPlayTime} />
       {onSearch && !fs && <Button type="button" aria-label={searchLabel ?? tr("common.search")} onClick={onSearch} className="feed-context-search pressable">
         <ISearch size={14} /><span>{searchLabel ?? tr("common.search")}</span>
       </Button>}
