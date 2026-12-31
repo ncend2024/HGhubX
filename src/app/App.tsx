@@ -68,6 +68,7 @@ import {
 import { isNativePipActive, subscribeNativePip } from "../features/playback/nativePip";
 import { isVideoInWebPip, subscribeWebPip } from "../features/playback/webPip";
 import AppUpdateDot from "../shared/ui/AppUpdateDot";
+import { followNewCount, useFollowSeries } from "../features/follow/followStore";
 import { useAppUpdate, useAppUpdateDialog, useAppUpdatePromptVisible } from "../shared/model/appUpdater";
 import { formatUserError } from "../shared/api/errorFormat";
 import { N_, tr, useLocale } from "../shared/i18n";
@@ -271,6 +272,7 @@ const TabBar = memo(function TabBar({ swipe, homeIdle, duoEdge = "bottom", retur
   onOpenSourceSwitcher?: () => void;
 }) {
   const updateDescription = useId();
+  const followNew = followNewCount(useFollowSeries());
   const { tab, setTab } = useNavigation();
   const availableTabs = useAvailableTabs();
   const allItems = [
@@ -920,6 +922,7 @@ const TabBar = memo(function TabBar({ swipe, homeIdle, duoEdge = "bottom", retur
                 <span className="relative inline-flex">
                   <Glyph size={iconSize} />
                   <AppUpdateDot descriptionId={updateDescription} />
+                  {followNew > 0 && <span aria-label={`${followNew}部追剧更新`} style={{ position: "absolute", top: -6, right: -12, minWidth: 16, height: 16, padding: "0 4px", borderRadius: 8, background: "#e03131", color: "#fff", fontSize: 10, lineHeight: "16px", textAlign: "center" }}>{followNew}</span>}
                 </span>
               ) : (
                 <Glyph size={iconSize} />
