@@ -246,6 +246,21 @@ export function DanmakuStyleControls() {
         </SegmentedControl>
       </div>
       <div className="hg-dm-field">
+        <label>弹幕行数</label>
+        <SegmentedControl className="w-full" aria-label="弹幕行数" activeIndex={Math.max(0, [0,2,3,4,5,6,8].indexOf(cfg.maxRows ?? 0))}>
+          {[0,2,3,4,5,6,8].map((r) => (
+            <Button key={r} type="button" aria-pressed={(cfg.maxRows ?? 0) === r} onClick={() => updateDanmakuConfig({ maxRows: r })}>
+              {r === 0 ? "自动" : `${r}行`}
+            </Button>
+          ))}
+        </SegmentedControl>
+        {(cfg.maxRows ?? 0) > Math.round(cfg.area * 12) ? (
+          <div className="text-[11px]" style={{ color: "#e8590c" }}>当前区域约只能显示 {Math.round(cfg.area * 12)} 行，请调大显示区域</div>
+        ) : (
+          <div className="text-[11px] text-mut">行数与区域取较小值，想固定行数可把区域调大</div>
+        )}
+      </div>
+      <div className="hg-dm-field">
         <label>{tr("danmaku.speed")}</label>
         <SegmentedControl
           className="w-full"
