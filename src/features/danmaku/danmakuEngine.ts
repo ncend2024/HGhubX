@@ -6,6 +6,7 @@ export type DanmakuRenderStyle = {
   area: number;
   speed: number;
   maxOnScreen: number;
+  maxRows?: number;
 };
 
 type Sprite = {
@@ -133,7 +134,7 @@ export class DanmakuEngine {
     const startIdx = lowerBoundTime(this.items, lookbackStart);
     const lineHeight = Math.ceil(this.style.fontSize * 1.42);
     const usableHeight = Math.max(lineHeight, this.height * this.style.area);
-    const maxLanes = Math.max(1, Math.floor(usableHeight / lineHeight));
+    const maxLanes = Math.max(1, Math.min(Math.floor(usableHeight / lineHeight), this.style.maxRows && this.style.maxRows > 0 ? this.style.maxRows : Number.MAX_SAFE_INTEGER));
     const cap = this.style.maxOnScreen > 0 ? Math.min(12, this.style.maxOnScreen) : 12;
     let seeded = 0;
 
@@ -284,7 +285,7 @@ export class DanmakuEngine {
     if (this.style.maxOnScreen > 0 && this.active.length >= this.style.maxOnScreen) return;
     const lineHeight = Math.ceil(this.style.fontSize * 1.42);
     const usableHeight = Math.max(lineHeight, this.height * this.style.area);
-    const maxLanes = Math.max(1, Math.floor(usableHeight / lineHeight));
+    const maxLanes = Math.max(1, Math.min(Math.floor(usableHeight / lineHeight), this.style.maxRows && this.style.maxRows > 0 ? this.style.maxRows : Number.MAX_SAFE_INTEGER));
     const sprite = this.getSprite(item.text, item.c);
     if (!sprite) return;
 
@@ -365,7 +366,7 @@ export class DanmakuEngine {
       } else {
         if (playing && nowMs - c.bornAt >= c.life) continue;
       }
-      ctx.drawImage(c.sprite.canvas, Math.round(c.x), Math.round(c.y), c.sprite.width, c.sprite.height);
+      ctx.drawImage(c.sprite.canvas, c.x, c.y, c.sprite.width, c.sprite.height);
       kept.push(c);
     }
     ctx.restore();
