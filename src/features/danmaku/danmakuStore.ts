@@ -21,6 +21,7 @@ export type DanmakuConfig = {
   area: DanmakuArea;
   speed: DanmakuSpeed;
   maxOnScreen: DanmakuMaxDensity;
+  maxRows: number;
   mergeDuplicates: boolean;
   blockTop: boolean;
   blockBottom: boolean;
@@ -59,6 +60,7 @@ export const DEFAULT_DANMAKU_CONFIG: DanmakuConfig = {
   area: 0.5,
   speed: 1,
   maxOnScreen: 50,
+  maxRows: 0,
   mergeDuplicates: true,
   blockTop: false,
   blockBottom: false,
@@ -134,6 +136,7 @@ function normalizeConfig(raw: unknown): DanmakuConfig {
     area: VALID_AREAS.has(rawArea) ? (rawArea as DanmakuArea) : DEFAULT_DANMAKU_CONFIG.area,
     speed: VALID_SPEEDS.has(rawSpeed) ? (rawSpeed as DanmakuSpeed) : DEFAULT_DANMAKU_CONFIG.speed,
     maxOnScreen: VALID_DENSITIES.has(rawMax) ? (rawMax as DanmakuMaxDensity) : DEFAULT_DANMAKU_CONFIG.maxOnScreen,
+    maxRows: [0,2,3,4,5,6,8].includes(Number(o.maxRows)) ? Number(o.maxRows) : 0,
     mergeDuplicates: o.mergeDuplicates !== false,
     blockTop: Boolean(o.blockTop),
     blockBottom: Boolean(o.blockBottom),
