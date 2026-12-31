@@ -434,6 +434,9 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
   const hasAmbientGlow = isAmbientGlowSupported();
   const hasBalanceVolume = isBalanceVolumeSupported();
   const hasAutoPip = isNativePipSupported();
+  const [autoQualityDrop, setAutoQualityDrop] = useState(() => { try { return localStorage.getItem("hghubx.autoQualityDrop") !== "0"; } catch { return true; } });
+  const [autoSourceSwitch, setAutoSourceSwitch] = useState(() => { try { return localStorage.getItem("hghubx.autoSourceSwitch") === "1"; } catch { return false; } });
+  const [autoLandscapeFs, setAutoLandscapeFs] = useState(() => { try { return localStorage.getItem("hghubx.autoLandscapeFs") === "1"; } catch { return false; } });
   const playbackSummary = [
     playbackRate !== 1 && tr("feed.speedXWithValue", playbackRate),
     preferHevc && tr("feed.preferHd"),
@@ -841,6 +844,16 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
               </div>
               <Toggle desktop on={autoPip} onChange={setAutoPip} label={tr("settings.autoPip")} />
             </div>}
+            <div className="ios-settings-row">
+              <span className="ios-setting-icon"><IPip size={16} /></span>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] text-on">播放自动横屏全屏</div>
+                <div className="text-[12px] text-mut">横屏视频开播自动全屏横放，竖屏短剧不受影响</div>
+              </div>
+              <Toggle desktop on={autoQualityDrop} onChange={(next: boolean) => { setAutoQualityDrop(next); try { localStorage.setItem("hghubx.autoQualityDrop", next ? "1" : "0"); } catch { /* ignore */ } }} label="卡顿自动降清晰度" />
+              <Toggle desktop on={autoSourceSwitch} onChange={(next: boolean) => { setAutoSourceSwitch(next); try { localStorage.setItem("hghubx.autoSourceSwitch", next ? "1" : "0"); } catch { /* ignore */ } }} label="播放失败自动换源" />
+              <Toggle desktop on={autoLandscapeFs} onChange={(next: boolean) => { setAutoLandscapeFs(next); try { localStorage.setItem("hghubx.autoLandscapeFs", next ? "1" : "0"); } catch { /* ignore */ } }} label="播放自动横屏全屏" />
+            </div>
             <SleepTimerSetting />
             {(hasPictureEnhance || hasAmbientGlow || hasBalanceVolume) && (
               <div className="ios-settings-subhead">
