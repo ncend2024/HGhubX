@@ -7,7 +7,8 @@
 //!   redesigning the iOS underlay view or IPC contract.
 use serde_json::{json, Value};
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
-use std::sync::OnceLock;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
 use tauri::{Emitter, Manager};
 
 extern "C" {
@@ -25,6 +26,20 @@ extern "C" {
         h: f64,
     ) -> *mut c_char;
     fn hghubx_ios_native_player_free_string(ptr: *mut c_char);
+    #[cfg(feature = "ios-mpv")]
+    fn hghubx_ios_mpv_player_bind_webview(webview_ptr: *mut c_void);
+    #[cfg(feature = "ios-mpv")]
+    fn hghubx_ios_mpv_player_request(
+        session: *const c_char,
+        action: *const c_char,
+        url: *const c_char,
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+    ) -> *mut c_char;
+    #[cfg(feature = "ios-mpv")]
+    fn hghubx_ios_mpv_player_free_string(ptr: *mut c_char);
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +73,8 @@ pub(crate) fn bind_webview(webview_ptr: *mut c_void) {
     }
     unsafe {
         hghubx_ios_native_player_bind_webview(webview_ptr);
+        #[cfg(feature = "ios-mpv")]
+        hghubx_ios_mpv_player_bind_webview(webview_ptr);
     }
 }
 
@@ -94,7 +111,7 @@ pub(super) fn capabilities() -> Value {
         #[cfg(feature = "ios-mpv")]
         IosBackend::Mpv => json!({
             "available": true,
-            "backend": "mpv",
+            "backend": "avplayer",
             "protocols": ["direct", "hls", "flv"],
             "hevc": true,
             "decoderModes": ["auto", "hw-copy", "sw"],
@@ -112,6 +129,26 @@ fn ensure_webview_bound() {
     }
 }
 
+static SESSION_BACKEND: OnceLock<Mutex<HashMap<String, bool>>> = OnceLock::new();
+fn session_is_mpv(session: &str, action: &str, url: Option<&str>) -> bool {
+    let map = SESSION_BACKEND.get_or_init(|| Mutex::new(HashMap::new()));
+    if action == "open" {
+        let u = url.unwrap_or("").to_ascii_lowercase();
+        let path = u.split(['?', '#']).next().unwrap_or("");
+        // session 前缀：mpv- 强制 MPV，av- 强制 AVPlayer，auto- 按扩展名（AV 优先）
+        let mpv = if session.starts_with("mpv-") {
+            true
+        } else if session.starts_with("av-") {
+            false
+        } else {
+            [".mkv", ".webm", ".avi", ".flv", ".ogv", ".wmv", ".rmvb"]
+                .iter().any(|e| path.ends_with(e))
+        };
+        if let Ok(mut m) = map.lock() { m.insert(session.to_string(), mpv); }
+        return mpv;
+    }
+    map.lock().ok().and_then(|m| m.get(session).copied()).unwrap_or(false)
+}
 fn call_native(session: &str, action: &str, url: Option<&str>, args: [f64; 4]) -> Result<Value, ()> {
     if session.is_empty() || !args.iter().all(|v| v.is_finite()) {
         return Err(());
@@ -119,8 +156,16 @@ fn call_native(session: &str, action: &str, url: Option<&str>, args: [f64; 4]) -
     let c_session = CString::new(session).map_err(|_| ())?;
     let c_action = CString::new(action).map_err(|_| ())?;
     let c_url = CString::new(url.unwrap_or("")).map_err(|_| ())?;
+    let use_mpv = session_is_mpv(session, action, url);
     let raw = unsafe {
-        hghubx_ios_native_player_request(
+        #[cfg(feature = "ios-mpv")]
+        if use_mpv {
+            hghubx_ios_mpv_player_request(
+                c_session.as_ptr(), c_action.as_ptr(), c_url.as_ptr(),
+                args[0], args[1], args[2], args[3],
+            )
+        } else {
+            hghubx_ios_native_player_request(
             c_session.as_ptr(),
             c_action.as_ptr(),
             c_url.as_ptr(),
@@ -128,6 +173,12 @@ fn call_native(session: &str, action: &str, url: Option<&str>, args: [f64; 4]) -
             args[1],
             args[2],
             args[3],
+            )
+        }
+        #[cfg(not(feature = "ios-mpv"))]
+        hghubx_ios_native_player_request(
+            c_session.as_ptr(), c_action.as_ptr(), c_url.as_ptr(),
+            args[0], args[1], args[2], args[3],
         )
     };
     if raw.is_null() {
@@ -138,6 +189,9 @@ fn call_native(session: &str, action: &str, url: Option<&str>, args: [f64; 4]) -
         .ok()
         .and_then(|s| serde_json::from_str::<Value>(s).ok());
     unsafe {
+        #[cfg(feature = "ios-mpv")]
+        if use_mpv { hghubx_ios_mpv_player_free_string(raw); } else { hghubx_ios_native_player_free_string(raw); }
+        #[cfg(not(feature = "ios-mpv"))]
         hghubx_ios_native_player_free_string(raw);
     }
     parsed.ok_or(())
