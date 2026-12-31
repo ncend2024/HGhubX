@@ -1,7 +1,7 @@
 import { Button, Form, Input } from "../../shared/ui/ios/controls";
 import { Loader } from "../../shared/ui/ios/effects";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { fmt, isMobile } from "../../shared/api/api";
+import { api, fmt, isMobile } from "../../shared/api/api";
 import { isPostCard, isPostsOnlyCapabilities } from "../../shared/api/cardKind";
 import type { Post, VideoCard } from "../../shared/api/types";
 import { useNavigationActions, useSearchHistory, useSourceState } from "../../shared/model/store";
@@ -83,8 +83,8 @@ export function InplaceSearch({ kind, postLabel = tr("common.posts"), onOpenVide
   wide?: boolean;
 }) {
   const { searchHist, addSearch, removeSearch, clearSearchHist } = useSearchHistory();
-  const { capabilities } = useSourceState();
-  const { push } = useNavigationActions();
+  const { capabilities, activeSource, sourceState } = useSourceState();
+  const { push, activateSourceAndPush } = useNavigationActions();
   const effectiveKind: "video" | "post" = kind === "video" && isPostsOnlyCapabilities(capabilities) ? "post" : kind;
   const onOpenPostRef = useRef(onOpenPost);
   onOpenPostRef.current = onOpenPost;
@@ -121,6 +121,30 @@ export function InplaceSearch({ kind, postLabel = tr("common.posts"), onOpenVide
     addSearch(trimmed);
     results.search(trimmed, effectiveKind);
   };
+
+  /* 搜索统一全源（老爷）：播放页搜索同时查其他源，结果标源名，点选切源播放 */
+  const [crossRows, setCrossRows] = useState<{ sourceId: string; sourceName: string; video: VideoCard }[]>([]);
+  useEffect(() => {
+    setCrossRows([]);
+    if (!submitted || effectiveKind !== "video" || !activeSource) return;
+    const others = (sourceState && sourceState !== "unsupported" ? sourceState.sources : [])
+      .filter((src) => src.id !== activeSource.id && src.capabilities.search);
+    let cancelled = false;
+    let cursor = 0;
+    const worker = async () => {
+      while (!cancelled && cursor < others.length) {
+        const src = others[cursor++];
+        try {
+          const res = await api.sourceSearch(src.id, submitted, 1, 10, "video");
+          if (!cancelled && res.items.length) {
+            setCrossRows((prev) => [...prev, ...res.items.slice(0, 5).map((video) => ({ sourceId: src.id, sourceName: src.name, video }))]);
+          }
+        } catch { /* 单源失败不影响其他 */ }
+      }
+    };
+    void Promise.all([worker(), worker(), worker(), worker()]);
+    return () => { cancelled = true; };
+  }, [submitted, effectiveKind, activeSource, sourceState]);
 
   useEffect(() => registerOverlayBack(() => {
     const root = rootRef.current;
@@ -224,6 +248,21 @@ export function InplaceSearch({ kind, postLabel = tr("common.posts"), onOpenVide
                   if (result && result.page < result.pages) results.loadMore(true);
                   else { results.clear(); setQ(""); setSubmitted(""); inputRef.current?.focus(); }
                 }} />}
+            {crossRows.length > 0 && (
+              <div className="mt-4">
+                <div className="text-[13px] font-semibold mb-2">其他源结果</div>
+                <div className="flex flex-col gap-1">
+                  {crossRows.map((row) => (
+                    <Button key={`${row.sourceId}:${row.video.id}`} className="flex items-center gap-3 text-left py-1.5"
+                      onClick={() => { void activateSourceAndPush(row.sourceId, { kind: "feed", videoIds: [row.video.id], index: 0, title: submitted }); }}>
+                      {row.video.cover ? <img src={row.video.cover} alt="" className="w-9 h-12 object-cover rounded" /> : null}
+                      <span className="flex-1 min-w-0"><span className="block truncate text-[14px]">{row.video.title}</span>
+                      <span className="text-[12px] text-mut">{row.sourceName}</span></span>
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div ref={sentinelRef} className="h-6" aria-hidden="true" />
             {result && <div className="flex justify-center py-4">
               {loading && count > 0 ? <Loader label={tr("search.updatingSearchResults")} className="w-6 h-6 spinner" />
