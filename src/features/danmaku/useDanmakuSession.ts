@@ -592,6 +592,7 @@ export function useDanmakuSession(args: {
     area: config.area,
     speed: config.speed,
     maxOnScreen: config.maxOnScreen,
+    maxRows: config.maxRows,
   }), [config.opacity, config.fontSize, config.area, config.speed, config.maxOnScreen]);
 
   const canvasProps = useMemo<DanmakuCanvasProps>(() => ({
