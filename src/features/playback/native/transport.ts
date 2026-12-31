@@ -12,7 +12,15 @@ type Action = "open" | "play" | "pause" | "close" | "status" | "volume" | "rate"
 // Creating a new surface must not resurrect a disposed pending open.
 export function connect(route: string, initialMode: DecoderMode, failed: () => void) {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
-  const session = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+  const rawSession = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+  // 双引擎：session 前缀告诉 Rust 本次用 AV 还是 MPV（auto 按格式选）
+  let enginePrefix = "auto-";
+  try {
+    const pref = localStorage.getItem("hghubx_direct_player_v1") || "";
+    if (pref === "avplayer") enginePrefix = "av-";
+    else if (pref === "mpv") enginePrefix = "mpv-";
+  } catch { /* ignore */ }
+  const session = enginePrefix + rawSession;
   let disposed = false, opened = false;
   let queue = Promise.resolve();
   function send(action: Action, value?: number, rect?: number[], mode?: DecoderMode): Promise<Clock | undefined> {
