@@ -1,0 +1,44 @@
+name: Build iOS IPA (ours)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: iOS (unsigned ipa)
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      HGHUBX_SKIP_TYPECHECK: "1"
+      APPLE_DEVELOPMENT_TEAM: "ABCDE12345"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Show Xcode version
+        run: xcodebuild -version && xcodebuild -showsdks | grep -i iphoneos || true
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: swatinem/rust-cache@v2.9.3
+        continue-on-error: true
+        timeout-minutes: 8
+        with:
+          workspaces: src-tauri -> target
+          key: ios-ours
+      - uses: ./.github/actions/setup-ios-project
+      - name: Build unsigned IPA
+        env:
+          HGHUBX_IOS_MPV: "1"
+        run: |
+          VERSION="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          echo "Building HGhubX $VERSION"
+          bash scripts/build-ios-unsigned.sh "$VERSION"
+          ls -lh artifacts/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HGhubX-ios-ipa
+          path: artifacts/*.ipa
+          if-no-files-found: error
