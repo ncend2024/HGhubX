@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { cover, isMobile } from "../../shared/api/api";
+import { api, cover, isMobile } from "../../shared/api/api";
 import { useAccount, useNavigationActions, usePlaybackAudio, usePlaybackChrome, usePreferences, useSourceState, useStickyToast, useToast } from "../../shared/model/store";
 import { Img, registerRotatedToastHost } from "../../shared/ui/ui";
 import { registerOverlayBack } from "../../shared/lib/back";
@@ -20,6 +20,7 @@ import { useFeedViewport, type FeedPanel, type PinchState } from "./useFeedViewp
 import { useFeedTouchGestures } from "./useFeedTouchGestures";
 import { useFeedActions } from "./useFeedActions";
 import { buildFeedMeta, useFeedMediaLoader } from "./useFeedMediaLoader";
+import { getSeriesSkip, SERIES_SKIP_EVENT } from "./skipStore";
 import { useFeedKeyboard } from "./useFeedKeyboard";
 import FeedItemChrome, { FeedEmpty, FeedSkippingBlocked, FeedTagGatePending } from "./FeedItemChrome";
 import { FeedMobileTopTools, FeedPlayerShellChrome } from "./FeedPlayerShellChrome";
@@ -53,10 +54,10 @@ export default function Feed({
   const { isLiked, isFav, setLiked, setCollected, setFollowing, toggleFollowLocal, actionPending, accountScope, accountGeneration, addHistory, user, history, follows } = useAccount();
   const { muted, setMuted, volume, setVolume } = usePlaybackAudio();
   const { theater, setTheater, fs: storeFs, setFs, clean, setClean, setLocked } = usePlaybackChrome();
-  const { lineEpoch, capabilities, activeSource } = useSourceState();
+  const { lineEpoch, capabilities, activeSource, sourceState } = useSourceState();
   const activeSourceRev = activeSource ? `${activeSource.id}@${activeSource.version}@${activeSource.installedAt}` : "";
   const sourceOrganization = useSourceOrganization();
-  const { push } = useNavigationActions();
+  const { push, activateSourceAndPush } = useNavigationActions();
   const prefs = usePreferences();
   const { swipeEp, setSwipeEp, preferHevc, setPreferHevc, ambientGlow, playbackRate: rate, setPlaybackRate: setRate } = prefs;
   const toast = useToast();
@@ -116,6 +117,8 @@ export default function Feed({
   const [seatedDetail, setSeatedDetail] = useState(false);
   const [quickMenu, setQuickMenu] = useState<"quality" | "line" | "desktop" | null>(null);
   const [selectedQualityId, setSelectedQualityId] = useState<string | null>(null);
+  const [, setSkipRev] = useState(0);
+  useEffect(() => { const fn = () => setSkipRev((v) => v + 1); window.addEventListener(SERIES_SKIP_EVENT, fn); return () => window.removeEventListener(SERIES_SKIP_EVENT, fn); }, []);
 
   const fs = active && storeFs;
 
@@ -205,7 +208,7 @@ export default function Feed({
     mounted, mode, kind, index, effectiveVideoIds, curId, curEp, nextVideoId, episodes,
     accountScope, lineEpoch, activeSourceRev, browserMode: activeSource?.networkMode === "browser", proxyRetry, setProxyRetry, setOriginEpoch, filtering, allowed, blockReason, onBlocked,
     canPlayHls: capabilities.playback.hls, canPlayMp4: capabilities.playback.mp4, canPlayFlv: Boolean(capabilities.playback.flv), canRelated: capabilities.detail.related,
-    preferDirect, preferFlv, preferHevc, selectedQualityId, skipIntroSecs: prefs.skipIntroSecs, skipOutroSecs: prefs.skipOutroSecs, autoNextEpisode, panel, seatedDetail, relatedKey, permissionKey,
+    preferDirect, preferFlv, preferHevc, selectedQualityId, skipIntroSecs: getSeriesSkip(detail?.title || "")?.intro ?? prefs.skipIntroSecs, skipOutroSecs: getSeriesSkip(detail?.title || "")?.outro ?? prefs.skipOutroSecs, autoNextEpisode, panel, seatedDetail, relatedKey, permissionKey,
     playKey, playingKey, setPlayingKey, playUrl: (preferHevc && hevcUrl ? hevcUrl : mainUrl), paused, duration, err, setErr, setWaiting, videoRef, playbackClock,
     actionContext, playGuard, idsRef, details, detailsRef, postsRef, checkedRef, tagErrorsRef,
     playUrls, playUrlsRef, hevcUrls, relatedByVideoRef, pinnedIds,
@@ -282,6 +285,114 @@ export default function Feed({
   const effRate = holdSpeed || lockedRate || rate;
   /* The pinch-zoom reset capsule fades in place without unmounting (issue #19). */
   const capsuleOn = !fs && !clean && !isDesktop && zoom.s > 1.05;
+
+  /* 播放自动横屏全屏（老爷开关）：横屏视频开播自动进全屏 */
+  useEffect(() => {
+    if (!active || isDesktop || fs || !landscapeVideo || paused) return;
+    try {
+      if (localStorage.getItem("hghubx.autoLandscapeFs") === "1") setFs(true);
+    } catch { /* ignore */ }
+  }, [active, isDesktop, fs, landscapeVideo, paused, setFs]);
+
+  /* 卡顿自动降清晰度（老爷）：播放中卡≥15s 降一档，健康30s 升回；多档才生效，临时覆盖 */
+  const stallRef = useRef<{ since: number; healthySince: number; lowered: boolean; key: string }>({ since: 0, healthySince: 0, lowered: false, key: "" });
+  useEffect(() => {
+    if (!active || paused || err) return;
+    let enabled = true;
+    try { enabled = localStorage.getItem("hghubx.autoQualityDrop") !== "0"; } catch { /* ignore */ }
+    if (!enabled) return;
+    const opts = quality.plan.options;
+    if (opts.length < 2 || !quality.plan.active) return;
+    const tier = (o: typeof opts[number]) => (o.height ?? 0) * 100000 + (o.bandwidth ?? 0);
+    const sorted = [...opts].sort((a, b) => tier(b) - tier(a));
+    const idx = sorted.findIndex((o) => o.id === quality.plan.active?.id);
+    if (idx < 0) return;
+    const st = stallRef.current;
+    if (st.key !== playKey) { st.key = playKey; st.since = 0; st.healthySince = 0; st.lowered = false; }
+    const now = Date.now();
+    if (waiting && playingKey === playKey) {
+      st.healthySince = 0;
+      if (!st.since) st.since = now;
+      if (now - st.since >= 15000 && idx < sorted.length - 1) {
+        st.since = 0; st.lowered = true;
+        quality.onSelectQuality(sorted[idx + 1]);
+        toast("卡顿自动降清晰度", "info", "playback-hint");
+      }
+    } else if (!waiting) {
+      st.since = 0;
+      if (st.lowered && idx > 0) {
+        if (!st.healthySince) st.healthySince = now;
+        if (now - st.healthySince >= 30000) {
+          st.healthySince = 0;
+          if (idx - 1 === 0) st.lowered = false;
+          quality.onSelectQuality(sorted[idx - 1]);
+        }
+      }
+    }
+    // waiting 持续时靠定时器复查 15s/30s 阈值
+    const t = window.setInterval(() => {
+      const st2 = stallRef.current; const now2 = Date.now();
+      if (waiting && playingKey === playKey && st2.since && now2 - st2.since >= 15000 && idx < sorted.length - 1) {
+        st2.since = 0; st2.lowered = true;
+        quality.onSelectQuality(sorted[idx + 1]);
+        toast("卡顿自动降清晰度", "info", "playback-hint");
+      } else if (!waiting && st2.lowered && idx > 0 && st2.healthySince && now2 - st2.healthySince >= 30000) {
+        st2.healthySince = 0; if (idx - 1 === 0) st2.lowered = false;
+        quality.onSelectQuality(sorted[idx - 1]);
+      }
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [active, paused, err, waiting, playingKey, playKey, quality, toast]);
+
+  /* 自动换源（老爷，开关默认关）：预查3备用源，失败秒切；集数/进度对齐；失败提示后留作者手动窗口 */
+  const autoSwitchRef = useRef<{ key: string; backups: { sourceId: string; sourceName: string; videoId: number }[]; tried: boolean }>({ key: "", backups: [], tried: false });
+  useEffect(() => {
+    let on = false;
+    try { on = localStorage.getItem("hghubx.autoSourceSwitch") === "1"; } catch { /* ignore */ }
+    if (!on || !active || kind !== "video" || !detail?.title || !activeSource) return;
+    if (autoSwitchRef.current.key === playKey) return;
+    autoSwitchRef.current = { key: playKey, backups: [], tried: false };
+    const norm = (t: string) => t.replace(/[\s\-_:：·・.,，。!！?？'"“”‘’()（）\[\]【】]/g, "").toLowerCase();
+    const want = norm(detail.title);
+    const sources = (sourceState && sourceState !== "unsupported" ? sourceState.sources : [])
+      .filter((src) => src.id !== activeSource.id && src.capabilities.search)
+      .slice(0, 3);
+    let cancelled = false;
+    void Promise.all(sources.map(async (src) => {
+      try {
+        const res = await Promise.race([
+          api.sourceSearch(src.id, detail.title, 1, 20, "video"),
+          new Promise<never>((_, rej) => window.setTimeout(() => rej(new Error("timeout")), 8000)),
+        ]);
+        const hit = res.items.find((v) => {
+          const got = norm(v.title || "");
+          const nameOk = got === want || got.includes(want) || want.includes(got);
+          const epOk = !v.episode_count || v.episode_count >= curEp;
+          return nameOk && epOk;
+        });
+        return hit ? { sourceId: src.id, sourceName: src.name, videoId: hit.id } : null;
+      } catch { return null; }
+    })).then((rows) => {
+      if (cancelled || autoSwitchRef.current.key !== playKey) return;
+      autoSwitchRef.current.backups = rows.filter((r): r is NonNullable<typeof r> => Boolean(r));
+    });
+    return () => { cancelled = true; };
+  }, [active, kind, detail?.title, activeSource, sourceState, playKey, curEp]);
+  useEffect(() => {
+    let on = false;
+    try { on = localStorage.getItem("hghubx.autoSourceSwitch") === "1"; } catch { /* ignore */ }
+    if (!on || !active || !err || kind !== "video") return;
+    const st = autoSwitchRef.current;
+    if (st.key !== playKey || st.tried) return;
+    st.tried = true;
+    const backup = st.backups[0];
+    if (!backup) { toast("自动换源未成功", "info", "playback-hint"); return; }
+    toast(`自动换源到 ${backup.sourceName}`, "info", "playback-hint");
+    void activateSourceAndPush(backup.sourceId, {
+      kind: "feed", videoIds: [backup.videoId], index: 0,
+      title: detail?.title || "", startEp: curEp, startTime: playbackClock.getSnapshot(),
+    }).catch(() => toast("自动换源未成功", "info", "playback-hint"));
+  }, [active, err, kind, playKey, curEp, detail?.title, playbackClock, activateSourceAndPush, toast]);
 
   /* 若用户在视频首帧宽高解析出来前已点进全屏，解析出横屏后自动补发横屏方向请求 */
   useEffect(() => {
@@ -381,12 +492,13 @@ export default function Feed({
       playbackDisabled={kind === "video" && !canPlayMedia}
       searchLabel={kind === "post" ? tr("feed.searchPosts") : tr("feed.searchVideos")}
       onSearch={mode === "context" && capabilities.search ? cb.onOpenSearch : undefined}
+      seriesTitle={kind === "video" ? detail?.title : undefined} getPlayTime={() => playbackClock.getSnapshot()}
     />
   ) : null), [
     isDesktop, inlineTopTools, controlsLocked, active, searching, fs, chromeIdle, rotated, vpLandscape, clean,
     playUrl, preferHevc, hevcUrl, quality.plan, quality.onSelectQuality, quickMenu, cb.onOpenQualityMenu,
     muted, cb.onToggleMuted, kind, post?.video_url, lockControls, cb.onOpenMore, canPlayMedia, mode,
-    capabilities.search, cb.onOpenSearch,
+    capabilities.search, cb.onOpenSearch, detail?.title, playbackClock,
   ]);
 
   if (curId && mode === "home" && blocked) return <FeedSkippingBlocked active={active} />;
@@ -496,7 +608,7 @@ export default function Feed({
                 {isActive && <FeedItemChrome
                   isActive={isActive} pageActive={active} isDesktop={isDesktop} fs={fs} clean={clean} controlsLocked={controlsLocked} idle={chromeIdle} rotated={rotated} mode={mode} kind={kind}
                   title={title} index={index} effectiveLength={effectiveVideoIds.length} bottomInset={bottomInset}
-                  curEp={curEp} duration={duration} meta={meta} post={post} desktopScrubbing={desktopScrubbing}
+                  curEp={curEp} duration={duration} meta={meta} videoId={curId} post={post} desktopScrubbing={desktopScrubbing}
                   landscapeVideo={landscapeVideo} capsuleOn={capsuleOn} zoom={zoom} setZoom={setZoom}
                   liked={liked} collected={collected} likePending={likePending} collectPending={collectPending}
                   heartBurst={heartBurst} likeCount={likeCount} collectCount={collectCount}
