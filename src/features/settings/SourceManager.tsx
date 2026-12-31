@@ -12,7 +12,7 @@ import { LocalSearchInput } from "../../shared/ui/LocalSearchInput";
 import { SourceIconBadge } from "../../shared/ui/SourceIconBadge";
 import { ConfirmDialog, DialogHeader, Modal, Sheet, Toggle } from "../../shared/ui/ui";
 import { primeCachedSourceIcons } from "../../shared/model/sourceIcons";
-import { IBack, IBoltF, ICheck, IChevR, IClipboard, IClose, IFileText, IHistory, ILink, IMore, IPin, IPinF, IRefresh, IScan } from "../../shared/ui/icons";
+import { IBack, IBoltF, ICheck, IChevR, IClipboard, IClose, IFileText, IGlobe, IHistory, ILink, IMore, IPin, IPinF, IRefresh, IScan } from "../../shared/ui/icons";
 import { LanInterconnectIcon } from "./lan/lanIcons";
 import { formatI18nList, formatNamedError, N_, tr, useLocale } from "../../shared/i18n";
 import { copyText, pasteText } from "../../shared/lib/clipboard";
@@ -1140,6 +1140,10 @@ export default function SourceManager({
         hidden={!!organizationView}
         className={embedded ? "px-5 py-4 space-y-4" : "flex-1 min-h-0 scroll-y overflow-y-auto p-4 space-y-4"}
       >
+        <Button variant="primary" disabled={sourceActionsBusy} onClick={() => { void api.openSourcePlaza().catch(() => toast("源广场打开失败，请重试", "info")); }} className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold">
+          <IGlobe size={15} />
+          <span>源广场（登录后挑选、解锁并导入）</span>
+        </Button>
         {showImportCard && (
           <div className={embedded ? "rounded-(--r-md) bg-s2 border border-[var(--ios-edge)] p-4 space-y-3" : "ios-surface rounded-(--r-md) bg-s2 p-3.5 space-y-2.5"}>
             {subscription ? (
