@@ -11,7 +11,7 @@ import { useSourceOrganization } from "../../shared/model/useSourceOrganization"
 import { Button, Surface, TextArea } from "../../shared/ui/ios/controls";
 import ProjectFeedbackButton from "../../shared/ui/ProjectFeedbackButton";
 import AppUpdateDot from "../../shared/ui/AppUpdateDot";
-import { IClipboard, IFileText, ILink, IScan, ISettings, Logo } from "../../shared/ui/icons";
+import { IClipboard, IFileText, IGlobe, ILink, IScan, ISettings, Logo } from "../../shared/ui/icons";
 import { LanInterconnectIcon } from "../../features/settings/lan/lanIcons";
 import { formatI18nList, formatNamedError, N_, tr } from "../../shared/i18n";
 import { pasteText } from "../../shared/lib/clipboard";
@@ -242,6 +242,10 @@ export default function SourceOnboarding({
           </div>
 
           <Surface className="rounded-(--r-lg) bg-s2 p-4 space-y-3">
+            <Button variant="primary" disabled={busy} onClick={() => { void api.openSourcePlaza().catch(() => toast("源广场打开失败，请重试", "info")); }} className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold pressable">
+              <IGlobe size={15} />
+              <span>源广场（登录后挑选、解锁并导入）</span>
+            </Button>
             {(state.sources.length > 0 || sourceOrganization.groups.length > 0) && (
               <SourceGroupPicker value={groups} onChange={setGroups} disabled={busy} />
             )}
