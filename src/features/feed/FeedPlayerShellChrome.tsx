@@ -856,7 +856,7 @@ function SeriesSkipButton({ seriesTitle, getPlayTime }: { seriesTitle?: string; 
       <span>{label}</span>
       <span className="flex items-center gap-1">
         <Button type="button" aria-label={`${label}减5秒`} onClick={() => save({ ...skip, [key]: Math.max(0, skip[key] - 5) })}>−5</Button>
-        <span className="tabular-nums w-12 text-center">{skip[key]}秒</span>
+        <span className="tabular-nums w-14 text-center font-semibold">{skip[key]}秒</span>
         <Button type="button" aria-label={`${label}加5秒`} onClick={() => save({ ...skip, [key]: skip[key] + 5 })}>+5</Button>
         <Button type="button" onClick={() => save({ ...skip, [key]: Math.floor(getPlayTime?.() ?? 0) })}>设为当前</Button>
       </span>
@@ -867,8 +867,8 @@ function SeriesSkipButton({ seriesTitle, getPlayTime }: { seriesTitle?: string; 
       <Button type="button" aria-label="本剧跳过片头片尾" aria-expanded={open} onClick={() => setOpen((v) => !v)}
         className="feed-top-tool-btn pressable" style={{ borderRadius: "50%", width: 34, height: 34, fontSize: 14, fontWeight: 700 }}>跳</Button>
       {open && (
-        <span className="absolute right-0 top-[42px] z-50 flex flex-col gap-2 p-3 text-[13px]"
-          style={{ width: 260, borderRadius: 16, background: "rgba(18,18,20,.82)", color: "#fff", border: "1px solid rgba(255,255,255,.18)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", boxShadow: "0 8px 30px rgba(0,0,0,.25)" }}>
+        <span className="fixed left-1/2 top-[64px] z-50 flex flex-col gap-3 p-4 text-[14px]"
+          style={{ width: "min(320px, 92vw)", transform: "translateX(-50%)", borderRadius: 16, background: "rgba(18,18,20,.82)", color: "#fff", border: "1px solid rgba(255,255,255,.18)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", boxShadow: "0 8px 30px rgba(0,0,0,.25)" }}>
           {row("片头", "intro")}
           {row("片尾", "outro")}
           <Button type="button" onClick={() => { setSkip({ intro: 0, outro: 0 }); setSeriesSkip(seriesTitle, null); }}>清除本剧设置</Button>
