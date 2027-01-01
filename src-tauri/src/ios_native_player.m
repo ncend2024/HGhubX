@@ -275,6 +275,7 @@ static char *hg_json_cstr(id obj) {
         AVPictureInPictureController *pip = [[AVPictureInPictureController alloc] initWithPlayerLayer:layer];
         if (pip != nil) {
             pip.delegate = self;
+            if (@available(iOS 14.2, *)) pip.canStartPictureInPictureAutomaticallyFromInline = YES;
             _pipController = pip;
         }
     }
@@ -308,7 +309,7 @@ static char *hg_json_cstr(id obj) {
                                          (void)note;
                                          HGAVPlayback *strong = weakSelf;
                                          if (!strong || strong.released) return;
-                                         if (strong.pipActive) return;
+                                         if (strong.pipActive || (strong.wantPlay && strong.pipController.isPictureInPicturePossible)) return;
                                          if (strong.wantPlay && !strong.desiredMuted && hghubx_ios_media_allows_background_audio()) {
                                              // Apple TN2166: detach layer in background so iOS preserves audio playback.
                                              strong.playerLayer.player = nil;
@@ -497,6 +498,8 @@ static char *hg_json_cstr(id obj) {
     if (wantStart) {
         if (self.pipController.isPictureInPictureActive) return YES;
         if (!self.pipController.isPictureInPicturePossible) return NO;
+        self.pipActive = YES;
+        hg_emit_pip_state(1, 0);
         [self.pipController startPictureInPicture];
         return YES;
     } else {
