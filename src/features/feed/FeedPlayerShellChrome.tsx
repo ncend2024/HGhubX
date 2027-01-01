@@ -845,10 +845,12 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
 /* 片头片尾「跳」按钮（老爷）：清晰度/搜视频旁，半透明毛玻璃弹窗向左下浮，浅深色适配，按剧缓存 */
 function SeriesSkipButton({ seriesTitle, getPlayTime }: { seriesTitle?: string; getPlayTime?: () => number }) {
   const [open, setOpen] = useState(false);
+  const [idleTick, setIdleTick] = useState(0);
+  useEffect(() => { if (!open) return; const t = window.setTimeout(() => setOpen(false), 4000); return () => window.clearTimeout(t); }, [open, idleTick]);
   const [skip, setSkip] = useState(() => getSeriesSkip(seriesTitle || "") ?? { intro: 0, outro: 0 });
   useEffect(() => { setSkip(getSeriesSkip(seriesTitle || "") ?? { intro: 0, outro: 0 }); }, [seriesTitle]);
   if (!seriesTitle) return null;
-  const save = (next: { intro: number; outro: number }) => { setSkip(next); setSeriesSkip(seriesTitle, next); };
+  const save = (next: { intro: number; outro: number }) => { setSkip(next); setSeriesSkip(seriesTitle, next); setIdleTick((v) => v + 1); };
   const row = (label: string, key: "intro" | "outro") => (
     <div className="flex items-center justify-between gap-2">
       <span>{label}</span>
