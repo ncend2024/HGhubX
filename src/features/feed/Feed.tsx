@@ -565,7 +565,7 @@ export default function Feed({
                           hlsLevel={quality.plan.hlsLevel} onHlsLevelsChange={quality.setHlsLevels}
                           pictureEnhancement={pictureEnhancement} srTestOptions={srTestOptions} danmaku={danmaku.canvasProps} onToast={toast}
                           skipTiming={kind === "video" ? (autoNextEpisode && nextEpisodeNum !== undefined ? "both" : "intro") : undefined}
-                          skipIntroSecs={prefs.skipIntroSecs} skipOutroSecs={prefs.skipOutroSecs}
+                          skipIntroSecs={getSeriesSkip(detail?.title || "")?.intro ?? prefs.skipIntroSecs} skipOutroSecs={getSeriesSkip(detail?.title || "")?.outro ?? prefs.skipOutroSecs}
                           initialStartTime={initialStart?.time} initialStartKey={initialStart?.key} initialStartDuration={initialStart?.duration}
                           diagnosticContext={cb.diagnosticContext}
                           volume={effectiveVolume} rate={effRate}
