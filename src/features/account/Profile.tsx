@@ -2617,7 +2617,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
                       void activateSourceAndPush(i.sourceId, { kind: "feed", videoIds: [i.videoId], index: 0, title: i.title }); }} />
                 ))}
               </div>
-            ) : <Empty icon={<IStar size={24} />} title="还没有追剧" sub="去播放页点铃铛添加" />
+            ) : <Empty icon={<IBell size={24} />} title="还没有追剧" sub="去播放页点铃铛添加" />
           ) : tab === "fav" && displayFavEntries.length ? (
             <VirtualMediaGrid
               items={displayFavEntries}
