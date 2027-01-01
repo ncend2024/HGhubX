@@ -853,12 +853,12 @@ function SeriesSkipButton({ seriesTitle, getPlayTime, getDuration }: { seriesTit
   const save = (next: { intro: number; outro: number }) => { setSkip(next); setSeriesSkip(seriesTitle, next); setIdleTick((v) => v + 1); };
   const pill = { borderRadius: 999, padding: "0 10px", height: 36, minHeight: 36, fontSize: 13, lineHeight: "36px", background: "rgba(255,255,255,.14)", color: "#fff", whiteSpace: "nowrap" as const };
   const row = (label: string, key: "intro" | "outro") => (
-    <div className="grid items-center gap-2" style={{ gridTemplateColumns: "40px 44px 64px 44px 1fr" }}>
+    <div className="grid items-center gap-2" style={{ gridTemplateColumns: "36px 40px 52px 40px 76px" }}>
       <span className="font-semibold">{label}</span>
       <Button type="button" style={pill} aria-label={`${label}减5秒`} onClick={() => save({ ...skip, [key]: Math.max(0, skip[key] - 5) })}>−5</Button>
       <span className="tabular-nums text-center font-semibold">{skip[key]}秒</span>
       <Button type="button" style={pill} aria-label={`${label}加5秒`} onClick={() => save({ ...skip, [key]: skip[key] + 5 })}>+5</Button>
-      <Button type="button" style={pill} onClick={() => save({ ...skip, [key]: key === "outro" ? Math.max(0, Math.floor((getDuration?.() ?? 0) - (getPlayTime?.() ?? 0))) : Math.floor(getPlayTime?.() ?? 0) })}>设为当前</Button>
+      <Button type="button" style={{ ...pill, padding: "0 4px", fontSize: 12 }} onClick={() => save({ ...skip, [key]: key === "outro" ? Math.max(0, Math.floor((getDuration?.() ?? 0) - (getPlayTime?.() ?? 0))) : Math.floor(getPlayTime?.() ?? 0) })}>设为当前</Button>
     </div>
   );
   return (
