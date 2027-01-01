@@ -131,6 +131,8 @@ type Props = {
   recoveryKey?: string;
   toast?: (msg: string, icon?: Toast["icon"]) => void;
   topTools?: ReactNode;
+  rate?: number;
+  onRateSelect?: (r: number) => void;
 };
 
 const FeedItemChrome = memo(function FeedItemChrome({
@@ -141,13 +143,14 @@ const FeedItemChrome = memo(function FeedItemChrome({
   paused, onTogglePlay, waiting, err, scrubbing: isScrubbing, scrubPreview, scrub = null, barPct = null, barRef, playbackClock,
   onBack, enterFs, stepDir, canStep, onLike, onFav, setPanel, openTag, openTagMenu, onOpenAuthor,
   muted, onToggleMuted, swipeEnabled, swipeEp, onToggleSwipe, onLock,
-  onBarDown, onBarMove, onBarUp, onRetryStream, onSiteAccessResolved, recoveryKey, topTools,
+  onBarDown, onBarMove, onBarUp, onRetryStream, onSiteAccessResolved, recoveryKey, topTools, rate, onRateSelect,
 }: Props) {
   const { capabilities, activeSource } = useSourceState();
   const { hiddenPlaybackButtons } = usePreferences();
   const { push } = useNavigationActions();
   const toast = useToast();
   const followList = useFollowSeries();
+  const [rateOpen, setRateOpen] = useState(false);
   const following = Boolean(activeSource && videoId && followList.some((i) => i.sourceId === activeSource.id && i.videoId === videoId));
   const onToggleFollow = () => {
     if (!activeSource || !videoId) return;
@@ -264,6 +267,12 @@ const FeedItemChrome = memo(function FeedItemChrome({
               <span className="text-[12px] text-white/95 hg-ov-shadow-strong">追剧</span>
             </Button>
           )}
+          {kind === "video" && rate !== undefined && onRateSelect && (
+            <Button onClick={() => setRateOpen(true)} className="flex flex-col items-center gap-1 pressable" aria-label="倍速">
+              <span className="text-[15px] font-bold text-white hg-ov-shadow-strong tabular-nums">{rate}x</span>
+              <span className="text-[12px] text-white/95 hg-ov-shadow-strong">倍速</span>
+            </Button>
+          )}
           {capabilities.detail.comments && !isHidden("comments") && (
             <Button onClick={() => setPanel("comments")} className="mobile-action-comments flex flex-col items-center gap-1 pressable" aria-label={tr("feed.commentsWithValue", fmt(meta.comment))}>
               <IComment size={27} className="hg-ink hg-ov-shadow" />
@@ -277,6 +286,17 @@ const FeedItemChrome = memo(function FeedItemChrome({
         </div>
       )}
 
+      {rateOpen && rate !== undefined && onRateSelect && (
+        <div className="absolute inset-0 z-50 flex items-end" onClick={() => setRateOpen(false)}>
+          <div className="w-full rounded-t-[20px] p-4 pb-8" style={{ background: "var(--p-s1, #fff)", color: "var(--p-on, #111)" }} onClick={(e) => e.stopPropagation()}>
+            {[3, 2, 1.5, 1.25, 1, 0.75, 0.5].map((r) => (
+              <button key={r} type="button" onClick={() => { onRateSelect(r); setRateOpen(false); }} className="w-full flex items-center justify-between py-3 text-[15px]" style={{ color: r === rate ? "#f97316" : undefined, fontWeight: r === rate ? 700 : 400 }}>
+                <span>{r.toFixed(r === 1 ? 1 : 2).replace(/0$/, "")}x</span>{r === rate && <span>✓</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {/* 右侧操作栏（桌面） */}
       {!fs && !clean && isDesktop && (
         <div className="absolute z-20 flex flex-col items-center desktop-social">
