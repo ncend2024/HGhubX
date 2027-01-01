@@ -851,15 +851,14 @@ function SeriesSkipButton({ seriesTitle, getPlayTime }: { seriesTitle?: string; 
   useEffect(() => { setSkip(getSeriesSkip(seriesTitle || "") ?? { intro: 0, outro: 0 }); }, [seriesTitle]);
   if (!seriesTitle) return null;
   const save = (next: { intro: number; outro: number }) => { setSkip(next); setSeriesSkip(seriesTitle, next); setIdleTick((v) => v + 1); };
+  const pill = { borderRadius: 999, padding: "6px 10px", background: "rgba(255,255,255,.14)", color: "#fff", whiteSpace: "nowrap" as const };
   const row = (label: string, key: "intro" | "outro") => (
-    <div className="flex items-center justify-between gap-2">
-      <span>{label}</span>
-      <span className="flex items-center gap-1">
-        <Button type="button" aria-label={`${label}减5秒`} onClick={() => save({ ...skip, [key]: Math.max(0, skip[key] - 5) })}>−5</Button>
-        <span className="tabular-nums w-14 text-center font-semibold">{skip[key]}秒</span>
-        <Button type="button" aria-label={`${label}加5秒`} onClick={() => save({ ...skip, [key]: skip[key] + 5 })}>+5</Button>
-        <Button type="button" onClick={() => save({ ...skip, [key]: Math.floor(getPlayTime?.() ?? 0) })}>设为当前</Button>
-      </span>
+    <div className="grid items-center gap-2" style={{ gridTemplateColumns: "40px 44px 64px 44px 1fr" }}>
+      <span className="font-semibold">{label}</span>
+      <Button type="button" style={pill} aria-label={`${label}减5秒`} onClick={() => save({ ...skip, [key]: Math.max(0, skip[key] - 5) })}>−5</Button>
+      <span className="tabular-nums text-center font-semibold">{skip[key]}秒</span>
+      <Button type="button" style={pill} aria-label={`${label}加5秒`} onClick={() => save({ ...skip, [key]: skip[key] + 5 })}>+5</Button>
+      <Button type="button" style={pill} onClick={() => save({ ...skip, [key]: Math.floor(getPlayTime?.() ?? 0) })}>设为当前</Button>
     </div>
   );
   return (
@@ -871,7 +870,7 @@ function SeriesSkipButton({ seriesTitle, getPlayTime }: { seriesTitle?: string; 
           style={{ width: "min(320px, 92vw)", transform: "translateX(-50%)", borderRadius: 16, background: "rgba(18,18,20,.82)", color: "#fff", border: "1px solid rgba(255,255,255,.18)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", boxShadow: "0 8px 30px rgba(0,0,0,.25)" }}>
           {row("片头", "intro")}
           {row("片尾", "outro")}
-          <Button type="button" onClick={() => { setSkip({ intro: 0, outro: 0 }); setSeriesSkip(seriesTitle, null); }}>清除本剧设置</Button>
+          <Button type="button" style={{ borderRadius: 999, padding: "7px 12px", background: "rgba(255,255,255,.10)", color: "rgba(255,255,255,.85)" }} onClick={() => { setSkip({ intro: 0, outro: 0 }); setSeriesSkip(seriesTitle, null); }}>清除本剧设置</Button>
         </span>
       )}
     </span>
