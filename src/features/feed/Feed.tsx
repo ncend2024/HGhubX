@@ -125,7 +125,7 @@ export default function Feed({
   const [barScrubbing, setBarScrubbing] = useState(false);
   const [desktopScrubbing, setDesktopScrubbing] = useState(false);
   const { idle, setIdle, wake, arm, phase, fadeOpacity, stageProps } = useFsIdle(isDesktop, fs, prefs.fsIdleSecs, prefs.idleControlsTransparency,
-    playerRootRef, !active || paused || waiting || !duration || !!err || controlsLocked || barScrubbing || desktopScrubbing || !!panel || !!quickMenu || tagMenu || searching || shortcutsOpen);
+    playerRootRef, !active || paused || !duration || !!err || controlsLocked || barScrubbing || desktopScrubbing || !!panel || !!quickMenu || tagMenu || searching || shortcutsOpen);
   useHomeNavIdle(!isDesktop && mode === "home" && active && effectiveVideoIds.length > 0, phase, fadeOpacity, arm);
   const chromeIdle = idle || phase === "hidden" || controlsLocked;
 
