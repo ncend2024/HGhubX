@@ -2322,7 +2322,7 @@ const VideoSurface = forwardRef<VideoHandle, VideoSurfaceProps>(function VideoSu
           <button
             type="button"
             onClick={() => setOutroCountdown(null)}
-            className="px-2 py-0.5 rounded-full text-[11.5px] text-white/85 hover:text-white bg-white/12 pressable"
+            className="px-2 py-0.5 rounded-full text-[11.5px] pressable" style={{ background: "rgba(255,255,255,.16)", color: "#fff" }}
           >
             {tr("common.cancel")}
           </button>
