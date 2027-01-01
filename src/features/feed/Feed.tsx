@@ -287,12 +287,14 @@ export default function Feed({
   const capsuleOn = !fs && !clean && !isDesktop && zoom.s > 1.05;
 
   /* 播放自动横屏全屏（老爷开关）：横屏视频开播自动进全屏 */
+  const autoFsDoneRef = useRef("");
   useEffect(() => {
     if (!active || isDesktop || fs || !landscapeVideo || paused) return;
+    if (autoFsDoneRef.current === playKey) return;
     try {
-      if (localStorage.getItem("hghubx.autoLandscapeFs") === "1") enterFs();
+      if (localStorage.getItem("hghubx.autoLandscapeFs") === "1") { autoFsDoneRef.current = playKey; enterFs(); }
     } catch { /* ignore */ }
-  }, [active, isDesktop, fs, landscapeVideo, paused, enterFs]);
+  }, [active, isDesktop, fs, landscapeVideo, paused, enterFs, playKey]);
 
   /* 卡顿自动降清晰度（老爷）：播放中卡≥15s 降一档，健康30s 升回；多档才生效，临时覆盖 */
   const stallRef = useRef<{ since: number; healthySince: number; lowered: boolean; key: string }>({ since: 0, healthySince: 0, lowered: false, key: "" });
