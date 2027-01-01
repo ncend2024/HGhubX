@@ -123,7 +123,7 @@ function useWarmRootTabs(active: boolean, availableTabs: readonly Tab[]) {
       if (typeof window.requestIdleCallback === "function") {
         idle = window.requestIdleCallback(warm, { timeout: 2200 });
       } else warm();
-    }, 1200);
+    }, 2500);
     return () => {
       window.clearTimeout(delay);
       if (idle !== undefined) window.cancelIdleCallback?.(idle);
@@ -2286,9 +2286,9 @@ const ShellInner = memo(function ShellInner({ collapsed, theater, portraitDocked
       if (!row) return;
       resumeDoneRef.current = true;
       push({ kind: "feed", videoIds: [row.id], index: 0, title: "继续观看", startEp: row.ep, startTime: row.t > 1 ? row.t : undefined });
-    }, 1200);
-    return () => window.clearTimeout(t);
-  }, [push]);
+    }, 2500);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const { loginOpen, setLoginOpen } = useLoginModal();
   const { activeSource, capabilities } = useSourceState();
   const availableTabs = useAvailableTabs();
@@ -2621,7 +2621,7 @@ const LanBackgroundSyncBridge = memo(function LanBackgroundSyncBridge({
         } else {
           syncConfig();
         }
-      }, 1200);
+      }, 2500);
     });
 
     const onBgToggle = (ev: Event) => {
