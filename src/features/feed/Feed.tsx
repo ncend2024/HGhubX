@@ -287,6 +287,19 @@ export default function Feed({
   const capsuleOn = !fs && !clean && !isDesktop && zoom.s > 1.05;
 
   /* 播放自动横屏全屏（老爷开关）：横屏视频开播自动进全屏 */
+  const preloadToastRef = useRef("");
+  useEffect(() => {
+    if (!active || nextEpisodeNum === undefined || !duration) return;
+    const t = window.setInterval(() => {
+      const remain = duration - playbackClock.getSnapshot();
+      if (remain > 0 && remain <= 20 && preloadToastRef.current !== playKey) {
+        try { if (localStorage.getItem("hghubx.preloadNext") === "0") return; } catch { /* ignore */ }
+        preloadToastRef.current = playKey;
+        toast("⏳ 正在预加载下一集", "info", "playback-hint");
+      }
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [active, nextEpisodeNum, duration, playKey, playbackClock, toast]);
   const autoFsDoneRef = useRef("");
   useEffect(() => {
     if (!active || isDesktop || fs || !landscapeVideo || paused || mode === "home") return;
