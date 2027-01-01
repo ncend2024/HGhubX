@@ -2091,20 +2091,18 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
   const followSorted = [...followList].sort((a, b) => Number(b.episodeCount > b.seenEpisodes) - Number(a.episodeCount > a.seenEpisodes));
   const segmentedTabs = (
     <>
-    <div className="flex items-center gap-2">
     <SegmentedControl
-      className={`${compactDesktop ? "" : "mt-4"} ${!isMobile ? "is-compact" : ""} shrink-0`.trim()}
+      className={`${compactDesktop ? "" : "mt-4"} ${!isMobile ? "is-compact" : ""}`.trim()}
       aria-label={tr("account.myLibrary")}
       activeIndex={tabIndex}
     >
       {([["fav", tr("account.favorites")], ["history", tr("account.watchHistory")]] as const).map(([k, l]) => (
         <Button aria-pressed={tab === k} key={k} onClick={() => { setTab(k); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>{l}</Button>
       ))}
+      <Button onClick={() => setFollowOpen(true)}>
+        我的追剧{followNewCount(followList) > 0 ? ` ${followNewCount(followList)}` : ""}
+      </Button>
     </SegmentedControl>
-    <Button onClick={() => setFollowOpen(true)} className="ios-filter-pill shrink-0">
-      我的追剧{followNewCount(followList) > 0 ? ` · ${followNewCount(followList)}部更新` : ""}
-    </Button>
-    </div>
     {(
       <Modal open={followOpen} label="我的追剧" onClose={() => setFollowOpen(false)}>
         {followSorted.length === 0 ? <Empty title="还没有追剧" sub="去播放页点铃铛添加" /> : (
