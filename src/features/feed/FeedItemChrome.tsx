@@ -274,7 +274,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
           {kind === "video" && onToggleDanmaku && (
             <Button onClick={onToggleDanmaku} className="flex flex-col items-center gap-1 pressable" aria-pressed={danmakuOn} aria-label="弹幕">
               <span className="text-[15px] font-bold hg-ov-shadow-strong" style={{ color: danmakuOn ? "#fff" : "rgba(255,255,255,.45)" }}>弹</span>
-              <span className="text-[12px] text-white/95 hg-ov-shadow-strong">弹幕{danmakuOn ? "开" : "关"}</span>
+              <span className="text-[12px] text-white/95 hg-ov-shadow-strong">{danmakuOn ? "开" : "关"}</span>
             </Button>
           )}
           {capabilities.detail.comments && !isHidden("comments") && (
