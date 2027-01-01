@@ -1,7 +1,7 @@
 import { LiquidIndicator, Loader } from "../shared/ui/ios/effects";
 import { Button, Form, Input } from "../shared/ui/ios/controls";
 import { lazy, memo, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type AnimationEvent as ReactAnimationEvent, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { NAV_BUCKETS, useAccount, useLoginModal, useNavigation, useNavigationActions, useNavigationStack, usePlaybackChrome, usePreferences, useSourceState, useToast, type NavBucket, type Page, type Tab } from "../shared/model/store";
+import { NAV_BUCKETS, useAccount, useLoginModal, useNavigation, useNavigationActions, useNavigationStack, usePlaybackChrome, getHistorySnapshot, usePreferences, useSourceState, useToast, type NavBucket, type Page, type Tab } from "../shared/model/store";
 import { PageCoveredContext, PageEnteringContext } from "../shared/model/pageVisibility";
 import {
   clearDesktopVideoDimensions,
@@ -2273,8 +2273,22 @@ const ShellInner = memo(function ShellInner({ collapsed, theater, portraitDocked
   onOpenSourceSwitcher?: () => void;
 }) {
   const { stack, navStacks, activeBucket, railBucket, pop, openRootPage } = useNavigationStack();
-  const { setTab } = useNavigationActions();
+  const { setTab, push } = useNavigationActions();
   const { fs, setFs, setTheater, clean, locked } = usePlaybackChrome();
+  const resumeDoneRef = useRef(false);
+  useEffect(() => {
+    if (resumeDoneRef.current) return;
+    try { if (localStorage.getItem("hghubx.resumeOnLaunch") !== "1") return; } catch { return; }
+    const t = window.setTimeout(() => {
+      if (resumeDoneRef.current) return;
+      const hist = [...getHistorySnapshot()].sort((a, b) => b.at - a.at);
+      const row = hist.find((h) => h.dur > 0 ? h.t < h.dur - 10 && (h.t > 5 || h.ep > 1) : h.t > 5 || h.ep > 1);
+      if (!row) return;
+      resumeDoneRef.current = true;
+      push({ kind: "feed", videoIds: [row.id], index: 0, title: "继续观看", startEp: row.ep, startTime: row.t > 1 ? row.t : undefined });
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [push]);
   const { loginOpen, setLoginOpen } = useLoginModal();
   const { activeSource, capabilities } = useSourceState();
   const availableTabs = useAvailableTabs();
