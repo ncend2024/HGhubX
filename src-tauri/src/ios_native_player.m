@@ -704,6 +704,12 @@ static char *hg_json_cstr(id obj) {
 
 #pragma mark - AVPictureInPictureControllerDelegate
 
+- (void)pictureInPictureControllerWillStartPictureInPicture:(AVPictureInPictureController *)controller {
+    (void)controller;
+    // 老爷: mark active at willStart, else background observer pauses before DidStart fires.
+    self.pipActive = YES;
+}
+
 - (void)pictureInPictureControllerDidStartPictureInPicture:(AVPictureInPictureController *)controller {
     (void)controller;
     self.pipActive = YES;
