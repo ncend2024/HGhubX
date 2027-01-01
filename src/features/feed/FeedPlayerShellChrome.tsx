@@ -843,7 +843,7 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
 });
 
 /* 片头片尾「跳」按钮（老爷）：清晰度/搜视频旁，半透明毛玻璃弹窗向左下浮，浅深色适配，按剧缓存 */
-function SeriesSkipButton({ seriesTitle, getPlayTime }: { seriesTitle?: string; getPlayTime?: () => number }) {
+function SeriesSkipButton({ seriesTitle, getPlayTime, getDuration }: { seriesTitle?: string; getPlayTime?: () => number; getDuration?: () => number }) {
   const [open, setOpen] = useState(false);
   const [idleTick, setIdleTick] = useState(0);
   useEffect(() => { if (!open) return; const t = window.setTimeout(() => setOpen(false), 4000); return () => window.clearTimeout(t); }, [open, idleTick]);
@@ -858,7 +858,7 @@ function SeriesSkipButton({ seriesTitle, getPlayTime }: { seriesTitle?: string; 
       <Button type="button" style={pill} aria-label={`${label}减5秒`} onClick={() => save({ ...skip, [key]: Math.max(0, skip[key] - 5) })}>−5</Button>
       <span className="tabular-nums text-center font-semibold">{skip[key]}秒</span>
       <Button type="button" style={pill} aria-label={`${label}加5秒`} onClick={() => save({ ...skip, [key]: skip[key] + 5 })}>+5</Button>
-      <Button type="button" style={pill} onClick={() => save({ ...skip, [key]: Math.floor(getPlayTime?.() ?? 0) })}>设为当前</Button>
+      <Button type="button" style={pill} onClick={() => save({ ...skip, [key]: key === "outro" ? Math.max(0, Math.floor((getDuration?.() ?? 0) - (getPlayTime?.() ?? 0))) : Math.floor(getPlayTime?.() ?? 0) })}>设为当前</Button>
     </div>
   );
   return (
@@ -870,6 +870,7 @@ function SeriesSkipButton({ seriesTitle, getPlayTime }: { seriesTitle?: string; 
           style={{ width: "min(320px, 92vw)", transform: "translateX(-50%)", borderRadius: 16, background: "rgba(18,18,20,.82)", color: "#fff", border: "1px solid rgba(255,255,255,.18)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", boxShadow: "0 8px 30px rgba(0,0,0,.25)" }}>
           {row("片头", "intro")}
           {row("片尾", "outro")}
+          <div className="text-[11px]" style={{ color: "rgba(255,255,255,.65)" }}>片头=从开始跳过，片尾=距结束秒数</div>
           <Button type="button" style={{ borderRadius: 999, padding: "0 12px", height: 36, minHeight: 36, fontSize: 13, background: "rgba(255,255,255,.10)", color: "rgba(255,255,255,.85)" }} onClick={() => { setSkip({ intro: 0, outro: 0 }); setSeriesSkip(seriesTitle, null); }}>清除本剧设置</Button>
         </span>
       )}
@@ -883,7 +884,7 @@ export const FeedMobileTopTools = memo(function FeedMobileTopTools({
   qualityMode: rawQualityMode, qualityPillLabel: rawQualityPillLabel,
   onSelectQuality, qualityMenuOpen = false, onOpenQualityMenu,
   muted = false, onToggleMuted, onLock, onOpenMore,
-  playbackDisabled = false, searchLabel, onSearch, seriesTitle, getPlayTime,
+  playbackDisabled = false, searchLabel, onSearch, seriesTitle, getPlayTime, getDuration,
 }: {
   isDesktop: boolean;
   controlsLocked: boolean;
@@ -913,6 +914,7 @@ export const FeedMobileTopTools = memo(function FeedMobileTopTools({
   onSearch?: () => void;
   seriesTitle?: string;
   getPlayTime?: () => number;
+  getDuration?: () => number;
 }) {
   const { hiddenPlaybackButtons } = usePreferences();
   const toast = useToast();
@@ -951,7 +953,7 @@ export const FeedMobileTopTools = memo(function FeedMobileTopTools({
           ? "calc(max(var(--sab, 0px), var(--native-sab, 0px), env(safe-area-inset-bottom, 0px)) + 12px)"
           : "calc(max(var(--sar, 0px), var(--native-sar, 0px), env(safe-area-inset-right, 0px)) + 12px)",
       }}>
-      <SeriesSkipButton seriesTitle={seriesTitle} getPlayTime={getPlayTime} />
+      <SeriesSkipButton seriesTitle={seriesTitle} getPlayTime={getPlayTime} getDuration={getDuration} />
       {onSearch && !fs && <Button type="button" aria-label={searchLabel ?? tr("common.search")} onClick={onSearch} className="feed-context-search pressable">
         <ISearch size={14} /><span>{searchLabel ?? tr("common.search")}</span>
       </Button>}
