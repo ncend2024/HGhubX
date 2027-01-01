@@ -258,7 +258,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
             {collected ? <IStarF size={27} className="hg-gold" /> : <IStar size={27} className="hg-ink hg-ov-shadow" />}
             <span className="text-[12px] text-white/95 hg-ov-shadow-strong tabular-nums">{fmt(collectCount)}</span>
           </Button>}
-          {kind === "video" && meta.episodes.length > 1 && (
+          {kind === "video" && (
             <Button onClick={onToggleFollow} className="flex flex-col items-center gap-1 pressable" aria-pressed={following} aria-label="追剧">
               <span className="text-[24px] leading-none" style={{ filter: following ? "none" : "grayscale(1) opacity(.85)" }}>🔔</span>
               <span className="text-[12px] text-white/95 hg-ov-shadow-strong">追剧</span>
