@@ -277,6 +277,10 @@ const FeedItemChrome = memo(function FeedItemChrome({
               <span className="text-[12px] text-white/95 hg-ov-shadow-strong">{danmakuOn ? "开" : "关"}</span>
             </Button>
           )}
+          <Button onClick={() => setPanel("more")} className="flex flex-col items-center gap-1 pressable" aria-label={tr("feed.morePlaybackSettings")}>
+            <IMore size={27} className="hg-ink hg-ov-shadow" />
+            <span className="text-[12px] text-white/95 hg-ov-shadow-strong">{tr("common.more")}</span>
+          </Button>
           {capabilities.detail.comments && !isHidden("comments") && (
             <Button onClick={() => setPanel("comments")} className="mobile-action-comments flex flex-col items-center gap-1 pressable" aria-label={tr("feed.commentsWithValue", fmt(meta.comment))}>
               <IComment size={27} className="hg-ink hg-ov-shadow" />
