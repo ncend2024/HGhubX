@@ -2106,15 +2106,13 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
     {(
       <Modal open={followOpen} label="我的追剧" onClose={() => setFollowOpen(false)}>
         {followSorted.length === 0 ? <Empty title="还没有追剧" sub="去播放页点铃铛添加" /> : (
-          <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-2 gap-3">
             {followSorted.map((i) => (
-              <Button key={`${i.sourceId}:${i.videoId}`} className="flex items-center gap-3 text-left"
-                onClick={() => { markFollowSeen(i.sourceId, i.videoId, i.episodeCount); setFollowOpen(false);
-                  void activateSourceAndPush(i.sourceId, { kind: "feed", videoIds: [i.videoId], index: 0, title: i.title }); }}>
-                {i.cover ? <img src={i.cover} alt="" className="w-10 h-14 object-cover rounded" /> : null}
-                <span className="flex-1 min-w-0"><span className="block truncate">{i.title}</span>
-                <span className="text-[12px] opacity-70">共{i.episodeCount}集{i.episodeCount > i.seenEpisodes ? " · 新集" : ""}</span></span>
-              </Button>
+              <MediaCard key={`${i.sourceId}:${i.videoId}`} title={i.title} cover={i.cover} coverSourceId={i.sourceId}
+                badge={`全 ${i.episodeCount} 集`} badgeTone={i.episodeCount > i.seenEpisodes ? "update" : "default"}
+                subtitle={i.episodeCount > i.seenEpisodes ? "有新集" : undefined}
+                onOpen={() => { markFollowSeen(i.sourceId, i.videoId, i.episodeCount); setFollowOpen(false);
+                  void activateSourceAndPush(i.sourceId, { kind: "feed", videoIds: [i.videoId], index: 0, title: i.title }); }} />
             ))}
           </div>
         )}
