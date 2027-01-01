@@ -229,7 +229,7 @@ export function shouldAutoLoadDanmaku(config: DanmakuConfig, sourceId: string, h
   if (!config.enabled) return false;
   if (hasBinding) return true;
   if (config.autoMatchMode === "all") return true;
-  return Boolean(sourceId && config.autoLoadSources[sourceId] === true);
+  return Boolean(sourceId && config.autoLoadSources[sourceId] !== false);
 }
 
 export function createDanmakuServerId(): string {
