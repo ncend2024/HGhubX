@@ -150,10 +150,12 @@ export function DanmakuCanvas({
       if (pip) {
         stopLoop();
         engine.clear();
-      } else if (canRun()) {
-        startLoop();
       } else {
-        drawStaticFrame();
+        // 老爷: PiP 返回后画布尺寸可能停在小窗大小，先按父容器重设再启动
+        const parent = canvasRef.current?.parentElement;
+        if (parent) engine.resize(parent.clientWidth, parent.clientHeight, window.devicePixelRatio || 1);
+        if (canRun()) startLoop();
+        else drawStaticFrame();
       }
     });
 
