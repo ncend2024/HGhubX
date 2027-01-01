@@ -123,7 +123,7 @@ function useWarmRootTabs(active: boolean, availableTabs: readonly Tab[]) {
       if (typeof window.requestIdleCallback === "function") {
         idle = window.requestIdleCallback(warm, { timeout: 2200 });
       } else warm();
-    }, 2500);
+    }, 1000);
     return () => {
       window.clearTimeout(delay);
       if (idle !== undefined) window.cancelIdleCallback?.(idle);
@@ -2279,14 +2279,16 @@ const ShellInner = memo(function ShellInner({ collapsed, theater, portraitDocked
   useEffect(() => {
     if (resumeDoneRef.current) return;
     try { if (localStorage.getItem("hghubx.resumeOnLaunch") !== "1") return; } catch { return; }
-    const t = window.setTimeout(() => {
+    let tries = 0;
+    const t = window.setInterval(() => { tries++; if (tries > 10) { window.clearInterval(t); return; }
       if (resumeDoneRef.current) return;
       const hist = [...getHistorySnapshot()].sort((a, b) => b.at - a.at);
       const row = hist.find((h) => h.dur > 0 ? h.t < h.dur - 10 && (h.t > 5 || h.ep > 1) : h.t > 5 || h.ep > 1);
       if (!row) return;
+      window.clearInterval(t);
       resumeDoneRef.current = true;
       push({ kind: "feed", videoIds: [row.id], index: 0, title: "继续观看", startEp: row.ep, startTime: row.t > 1 ? row.t : undefined });
-    }, 2500);
+    }, 1000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const { loginOpen, setLoginOpen } = useLoginModal();
@@ -2621,7 +2623,7 @@ const LanBackgroundSyncBridge = memo(function LanBackgroundSyncBridge({
         } else {
           syncConfig();
         }
-      }, 2500);
+      }, 1000);
     });
 
     const onBgToggle = (ev: Event) => {
@@ -3240,9 +3242,10 @@ const App = memo(function App() {
 
   useEffect(() => {
     if (!import.meta.env.DEV || sourceStateStatus !== "ready" || !activeSource?.capabilities.home) return;
-    const t = window.setTimeout(() => {
+    let tries = 0;
+    const t = window.setInterval(() => { tries++; if (tries > 10) { window.clearInterval(t); return; }
       selfTest().then((r) => { invoke("debug_log", { msg: r }).catch(() => {}); }).catch(() => {});
-    }, 2500);
+    }, 1000);
     return () => window.clearTimeout(t);
   }, [sourceStateStatus, activeSource]);
 
