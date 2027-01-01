@@ -643,7 +643,7 @@ export default function Feed({
                   swipeEnabled={kind === "video"} swipeEp={swipeEp} onToggleSwipe={toggleSwipeEp}
                   onLock={lockControls}
                   onBarDown={onBarDown} onBarMove={onBarMove} onBarUp={onBarUp}
-                  onRetryStream={retryStreamInteractive} rate={effRate} onRateSelect={(r) => { unlockSpeed(); setRate(r); videoRef.current?.rate(r); }}
+                  onRetryStream={retryStreamInteractive} rate={effRate} onRateSelect={(r) => { unlockSpeed(); setRate(r); videoRef.current?.rate(r); }} danmakuOn={danmaku?.enabled} onToggleDanmaku={() => danmaku?.setVisible(!danmaku.enabled)}
                   onSiteAccessResolved={retryStream}
                   recoveryKey={cb.recoveryKey}
                   topTools={!fs && mode === "context" ? mobileTopTools : undefined}
