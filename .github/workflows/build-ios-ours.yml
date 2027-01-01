@@ -9,7 +9,7 @@ permissions:
 jobs:
   ios:
     name: iOS (unsigned ipa)
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 60
     env:
       HGHUBX_SKIP_TYPECHECK: "1"
@@ -27,14 +27,14 @@ jobs:
         timeout-minutes: 8
         with:
           workspaces: src-tauri -> target
-          key: ios-ours-intel-v1
+          key: ios-ours
       - uses: ./.github/actions/setup-ios-project
       - name: Build unsigned IPA
         env:
           HGHUBX_IOS_MPV: "1"
         run: |
           BASE="$(node -p "require('./src-tauri/tauri.conf.json').version.split('+')[0]")"
-          VERSION="${BASE}+plaza.3"
+          VERSION="${BASE}+plaza.4"
           node scripts/set-version.mjs "$BASE"
           node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('package.json','utf8'));j.version='$VERSION';fs.writeFileSync('package.json',JSON.stringify(j,null,2)+'\n')"
           echo "Building HGhubX $VERSION"
