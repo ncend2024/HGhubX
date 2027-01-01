@@ -395,6 +395,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
       {!fs && !isDesktop && (!clean || scrubbing) && (
         <div className={`mobile-feed-bottom-chrome absolute inset-x-0 z-20 pointer-events-none ${scrubbing ? "" : "mobile-idle-chrome"}`}
           style={{ bottom: `calc(var(--mobile-feed-sab, var(--sab, 0px)) + ${bottomInset}px)` }}>
+          {!fs && landscapeVideo && <div className="flex justify-center pb-2 pointer-events-auto"><button type="button" onClick={() => enterFs(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] text-white" style={{ background: "rgba(40,40,44,.72)" }}><IExpand size={13} />全屏观看</button></div>}
           {!clean && (
             <div className={`mobile-video-meta-copy relative pb-1 flex items-center gap-2 transition-opacity duration-150 ${scrubbing ? "opacity-35" : ""}`}>
               <div className="flex-1 min-w-0">
@@ -425,7 +426,6 @@ const FeedItemChrome = memo(function FeedItemChrome({
               </div>
             </div>
           )}
-          {!fs && landscapeVideo && <div className="flex justify-center pb-1"><button type="button" onClick={() => enterFs(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] text-white" style={{ background: "rgba(40,40,44,.72)" }}><IExpand size={13} />全屏观看</button></div>}
           <div className="relative pt-1.5 pb-2.5">
             {!fs && duration > 0 && <div className="flex justify-end pr-4 -mb-3 pointer-events-none"><PlaybackTime clock={playbackClock} duration={duration} active={progressActive} className="text-[11px] font-medium text-white/80 hg-ov-shadow tabular-nums" /></div>}
             {isActive && !playbackDisabled && <div ref={barRef} data-seek-bar data-scrubbing={scrubbing || undefined}
