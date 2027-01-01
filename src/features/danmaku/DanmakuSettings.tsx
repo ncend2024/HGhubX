@@ -249,7 +249,7 @@ export function DanmakuStyleControls() {
         <label>弹幕行数</label>
         <SegmentedControl className="w-full" aria-label="弹幕行数" activeIndex={Math.max(0, [0,2,3,4,5,6,8].indexOf(cfg.maxRows ?? 0))}>
           {[0,2,3,4,5,6,8].map((r) => (
-            <Button key={r} type="button" style={{ whiteSpace: "nowrap", fontSize: 12, paddingLeft: 2, paddingRight: 2 }} aria-pressed={(cfg.maxRows ?? 0) === r} onClick={() => updateDanmakuConfig(r > 0 ? { maxRows: r, maxOnScreen: ({ 2: 25, 3: 50, 4: 50, 5: 80, 6: 80, 8: 120 } as Record<number, number>)[r] ?? 50 } : { maxRows: r })}>
+            <Button key={r} type="button" style={{ whiteSpace: "nowrap", fontSize: 12, paddingLeft: 2, paddingRight: 2 }} aria-pressed={(cfg.maxRows ?? 0) === r} onClick={() => updateDanmakuConfig(r > 0 ? { maxRows: r, maxOnScreen: ({ 2: 25, 3: 50, 4: 50, 5: 80, 6: 80, 8: 120 } as Record<number, DanmakuMaxDensity>)[r] ?? 50 } : { maxRows: r })}>
               {r === 0 ? "自动" : `${r}行`}
             </Button>
           ))}
