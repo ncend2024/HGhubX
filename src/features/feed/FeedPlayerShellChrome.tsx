@@ -866,7 +866,7 @@ function SeriesSkipButton({ seriesTitle, getPlayTime }: { seriesTitle?: string; 
         className="feed-top-tool-btn pressable" style={{ borderRadius: "50%", width: 34, height: 34, fontSize: 14, fontWeight: 700 }}>跳</Button>
       {open && (
         <span className="absolute right-0 top-[42px] z-50 flex flex-col gap-2 p-3 text-[13px]"
-          style={{ width: 260, borderRadius: 16, background: "color-mix(in srgb, var(--p-s1, #fff) 72%, transparent)", color: "var(--p-on, #111)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", boxShadow: "0 8px 30px rgba(0,0,0,.25)" }}>
+          style={{ width: 260, borderRadius: 16, background: "rgba(18,18,20,.82)", color: "#fff", border: "1px solid rgba(255,255,255,.18)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", boxShadow: "0 8px 30px rgba(0,0,0,.25)" }}>
           {row("片头", "intro")}
           {row("片尾", "outro")}
           <Button type="button" onClick={() => { setSkip({ intro: 0, outro: 0 }); setSeriesSkip(seriesTitle, null); }}>清除本剧设置</Button>
