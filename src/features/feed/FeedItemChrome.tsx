@@ -430,7 +430,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
             </div>
           )}
           <div className="relative pt-1.5 pb-2.5">
-            {!fs && duration > 0 && <div className="flex justify-end pr-4 -mb-3 pointer-events-none"><PlaybackTime clock={playbackClock} duration={duration} active={progressActive} className="text-[11px] font-medium text-white/80 hg-ov-shadow tabular-nums" /></div>}
+            {!fs && duration > 0 && <div className="absolute right-4 -top-1 pointer-events-none"><PlaybackTime clock={playbackClock} duration={duration} active={progressActive} className="text-[11px] font-medium text-white/80 hg-ov-shadow tabular-nums" /></div>}
             {isActive && !playbackDisabled && <div ref={barRef} data-seek-bar data-scrubbing={scrubbing || undefined}
               className="-mt-0.5 -mb-2.5 relative pointer-events-auto"
               style={{
