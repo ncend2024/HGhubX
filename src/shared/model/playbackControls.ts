@@ -23,6 +23,8 @@ export const PLAYBACK_BUTTONS = [
   { id: "rate", label: N_("common.speed"), hint: N_("shared.fullscreenBarHoldVideoOrOpen") },
   { id: "lockControls", label: N_("feed.lockScreen"), hint: N_("shared.fullscreenTopRightAndCleanView") },
   { id: "pip", label: N_("player.pip"), hint: N_("shared.fullscreenTopRightStillAvailableInMore") },
+  { id: "follow", label: "追剧", hint: "竖屏右侧栏" },
+  { id: "danmakuToggle", label: "弹幕开关", hint: "竖屏右侧栏" },
   { id: "settings", label: N_("common.more"), hint: N_("shared.alwaysKeptVisibleSoHiddenControls"), alwaysVisible: true },
 ] as const;
 
