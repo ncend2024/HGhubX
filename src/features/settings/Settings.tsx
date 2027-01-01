@@ -437,6 +437,7 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
   const [autoQualityDrop, setAutoQualityDrop] = useState(() => { try { return localStorage.getItem("hghubx.autoQualityDrop") !== "0"; } catch { return true; } });
   const [autoSourceSwitch, setAutoSourceSwitch] = useState(() => { try { return localStorage.getItem("hghubx.autoSourceSwitch") === "1"; } catch { return false; } });
   const [autoLandscapeFs, setAutoLandscapeFs] = useState(() => { try { return localStorage.getItem("hghubx.autoLandscapeFs") === "1"; } catch { return false; } });
+  const [resumeOnLaunch, setResumeOnLaunch] = useState(() => { try { return localStorage.getItem("hghubx.resumeOnLaunch") === "1"; } catch { return false; } });
   const playbackSummary = [
     playbackRate !== 1 && tr("feed.speedXWithValue", playbackRate),
     preferHevc && tr("feed.preferHd"),
@@ -867,6 +868,14 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
                 <div className="text-[12px] text-mut">播不出自动换备用源续播</div>
               </div>
               <Toggle desktop on={autoSourceSwitch} onChange={(next: boolean) => { setAutoSourceSwitch(next); try { localStorage.setItem("hghubx.autoSourceSwitch", next ? "1" : "0"); } catch { /* ignore */ } }} label="播放失败自动换源" />
+            </div>
+            <div className="ios-settings-row">
+              <span className="ios-setting-icon"><IPip size={16} /></span>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] text-on">打开直接续播</div>
+                <div className="text-[12px] text-mut">重新打开 App 直接继续上次播放</div>
+              </div>
+              <Toggle desktop on={resumeOnLaunch} onChange={(next: boolean) => { setResumeOnLaunch(next); try { localStorage.setItem("hghubx.resumeOnLaunch", next ? "1" : "0"); } catch { /* ignore */ } }} label="打开直接续播" />
             </div>
             <SleepTimerSetting />
             {(hasPictureEnhance || hasAmbientGlow || hasBalanceVolume) && (
