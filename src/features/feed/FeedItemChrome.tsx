@@ -405,8 +405,9 @@ const FeedItemChrome = memo(function FeedItemChrome({
               </div>
             </div>
           )}
+          {!fs && landscapeVideo && <div className="flex justify-center pb-1"><button type="button" onClick={() => enterFs(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] text-white" style={{ background: "rgba(40,40,44,.72)" }}><IExpand size={13} />全屏观看</button></div>}
           <div className="relative pt-1.5 pb-2.5">
-            {!fs && duration > 0 && <div className="flex justify-end pr-4 -mb-2 pointer-events-none"><PlaybackTime clock={playbackClock} duration={duration} active={progressActive} className="text-[11px] font-medium text-white/80 hg-ov-shadow tabular-nums" /></div>}
+            {!fs && duration > 0 && <div className="flex justify-end pr-4 -mb-3 pointer-events-none"><PlaybackTime clock={playbackClock} duration={duration} active={progressActive} className="text-[11px] font-medium text-white/80 hg-ov-shadow tabular-nums" /></div>}
             {isActive && !playbackDisabled && <div ref={barRef} data-seek-bar data-scrubbing={scrubbing || undefined}
               className="-mt-0.5 -mb-2.5 relative pointer-events-auto"
               style={{
