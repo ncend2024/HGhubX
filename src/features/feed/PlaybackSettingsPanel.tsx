@@ -23,6 +23,22 @@ import { AutoplaySetting } from "../playback/AutoplaySetting";
 import { PLAYBACK_RATES } from "../playback/playbackRates";
 import { LanHandoffIcon } from "../settings/lan/lanIcons";
 
+
+/* 老爷播放开关：与设置页同一 localStorage 键 */
+function LocalToggleRow({ title, desc, storageKey, defaultOn }: { title: string; desc: string; storageKey: string; defaultOn?: boolean }) {
+  const [on, setOn] = useState(() => { try { const v = localStorage.getItem(storageKey); return v === null ? !!defaultOn : v === "1"; } catch { return !!defaultOn; } });
+  return (
+    <div className="ios-settings-row playback-setting-row">
+      <span className="ios-setting-icon"><IPip size={16} /></span>
+      <div className="playback-setting-copy flex-1 min-w-0">
+        <div className="playback-setting-title text-[14px] text-on">{title}</div>
+        <div className="playback-setting-desc text-[12px] text-mut">{desc}</div>
+      </div>
+      <Toggle desktop on={on} label={title} onChange={(next: boolean) => { setOn(next); try { localStorage.setItem(storageKey, next ? "1" : "0"); } catch { /* ignore */ } }} />
+    </div>
+  );
+}
+
 type QuickTile = {
   id: string;
   label: string;
@@ -281,6 +297,9 @@ export function PlaybackSettingsPanel({
             </div>
             <Toggle desktop on={preferHevc} onChange={onPreferHevc} label={tr("feed.preferHd")} />
           </div>
+          <LocalToggleRow title="播放自动横屏全屏" desc="横屏视频开播自动全屏横放" storageKey="hghubx.autoLandscapeFs" />
+          <LocalToggleRow title="卡顿自动降清晰度" desc="卡顿15秒降一档，流畅后升回" storageKey="hghubx.autoQualityDrop" defaultOn />
+          <LocalToggleRow title="播放失败自动换源" desc="播不出自动换备用源续播" storageKey="hghubx.autoSourceSwitch" />
           <div className="ios-settings-row playback-setting-row playback-setting-fit-row">
             <span className="ios-setting-icon"><IExpand size={16} /></span>
             <div className="playback-setting-title text-[14px] text-on">{tr("feed.aspectFit")}</div>
