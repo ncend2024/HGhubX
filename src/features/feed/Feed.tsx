@@ -643,7 +643,7 @@ export default function Feed({
                   swipeEnabled={kind === "video"} swipeEp={swipeEp} onToggleSwipe={toggleSwipeEp}
                   onLock={lockControls}
                   onBarDown={onBarDown} onBarMove={onBarMove} onBarUp={onBarUp}
-                  onRetryStream={retryStreamInteractive}
+                  onRetryStream={retryStreamInteractive} rate={effRate} onRateSelect={(r) => { unlockSpeed(); setRate(r); videoRef.current?.rate(r); }}
                   onSiteAccessResolved={retryStream}
                   recoveryKey={cb.recoveryKey}
                   topTools={!fs && mode === "context" ? mobileTopTools : undefined}
