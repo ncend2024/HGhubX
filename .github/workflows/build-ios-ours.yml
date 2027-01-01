@@ -9,7 +9,7 @@ permissions:
 jobs:
   ios:
     name: iOS (unsigned ipa)
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
     env:
       HGHUBX_SKIP_TYPECHECK: "1"
@@ -27,7 +27,7 @@ jobs:
         timeout-minutes: 8
         with:
           workspaces: src-tauri -> target
-          key: ios-ours
+          key: ios-ours-intel-v2
       - uses: ./.github/actions/setup-ios-project
       - name: Build unsigned IPA
         env:
