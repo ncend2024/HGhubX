@@ -2329,7 +2329,7 @@ const VideoSurface = forwardRef<VideoHandle, VideoSurfaceProps>(function VideoSu
           <button
             type="button"
             onClick={() => finishOutroSkip(true)}
-            className="px-2 py-0.5 rounded-full text-[11.5px] font-semibold text-white bg-primary/85 hover:bg-primary pressable"
+            className="px-2 py-0.5 rounded-full text-[11.5px] font-semibold pressable" style={{ background: "#f97316", color: "#fff" }}
           >
             {tr("player.nextNow")}
           </button>
