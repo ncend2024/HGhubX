@@ -287,6 +287,14 @@ export default function Feed({
   const capsuleOn = !fs && !clean && !isDesktop && zoom.s > 1.05;
 
   /* 播放自动横屏全屏（老爷开关）：横屏视频开播自动进全屏 */
+  const danmakuToastRef = useRef("");
+  useEffect(() => {
+    if (!active || !danmaku?.status) return;
+    const key = `${playKey}:${danmaku.status}`;
+    if (danmakuToastRef.current === key) return;
+    if (danmaku.status === "ready") { danmakuToastRef.current = key; toast("💬 弹幕获取成功", "info", "playback-hint"); }
+    else if (danmaku.status === "error" || danmaku.status === "empty") { danmakuToastRef.current = key; toast("💬 弹幕获取失败", "info", "playback-hint"); }
+  }, [active, danmaku?.status, playKey, toast]);
   const preloadToastRef = useRef("");
   useEffect(() => {
     if (!active || nextEpisodeNum === undefined || !duration) return;
