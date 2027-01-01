@@ -303,6 +303,18 @@ static char *hg_json_cstr(id obj) {
                                            strong.failed = YES;
                                            strong.wantPlay = NO;
                                        }];
+    id<NSObject> obsResign = [nc addObserverForName:UIApplicationWillResignActiveNotification
+                                         object:nil
+                                          queue:[NSOperationQueue mainQueue]
+                                     usingBlock:^(NSNotification *note) {
+                                         (void)note;
+                                         HGAVPlayback *strong = weakSelf;
+                                         if (!strong || strong.released || !strong.wantPlay) return;
+                                         if (strong.pipController && !strong.pipController.isPictureInPictureActive && strong.pipController.isPictureInPicturePossible) {
+                                             strong.pipActive = YES;
+                                             [strong.pipController startPictureInPicture];
+                                         }
+                                     }];
     id<NSObject> obsBg = [nc addObserverForName:UIApplicationDidEnterBackgroundNotification
                                          object:nil
                                           queue:[NSOperationQueue mainQueue]
@@ -329,7 +341,7 @@ static char *hg_json_cstr(id obj) {
                                              strong.playerLayer.player = strong.player;
                                          }
                                      }];
-    _observers = @[obsEnd, obsFail, obsBg, obsFg];
+    _observers = @[obsEnd, obsFail, obsResign, obsBg, obsFg];
 
     hghubx_ios_media_set_in_process_player(1);
     return self;
