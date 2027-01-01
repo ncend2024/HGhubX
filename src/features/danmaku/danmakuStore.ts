@@ -60,7 +60,7 @@ export const DEFAULT_DANMAKU_CONFIG: DanmakuConfig = {
   area: 0.5,
   speed: 1,
   maxOnScreen: 50,
-  maxRows: 0,
+  maxRows: 3,
   mergeDuplicates: true,
   blockTop: false,
   blockBottom: false,
