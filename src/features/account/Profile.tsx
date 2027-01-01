@@ -104,7 +104,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
   /* source_state 未返回时不启动 hydration：既避免用兼容模式的假 favs 白发请求，
    * 也让快照在真实源就绪后的同一轮渲染里同步上屏（#386）。 */
   const sourceReady = sourceStateStatus !== "loading";
-  const [tab, setTab] = useState<"fav" | "history">("fav");
+  const [tab, setTab] = useState<"fav" | "history" | "follow">("fav");
   const [followOpen, setFollowOpen] = useState(false);
   const followList = useFollowSeries();
   const [scanOpen, setScanOpen] = useState(false);
@@ -340,7 +340,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
   const [clearingHistory, setClearingHistory] = useState(false);
   const [clearHistoryError, setClearHistoryError] = useState("");
   const clearHistoryPending = useRef(false);
-  const tabIndex = tab === "fav" ? 0 : 1;
+  const tabIndex = tab === "fav" ? 0 : tab === "history" ? 1 : 2;
   const tabSwipe = useTabSwipe<HTMLDivElement>({
     rootRef: scrollRef,
     tabIndex,
@@ -2099,25 +2099,10 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
       {([["fav", tr("account.favorites")], ["history", tr("account.watchHistory")]] as const).map(([k, l]) => (
         <Button aria-pressed={tab === k} key={k} onClick={() => { setTab(k); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>{l}</Button>
       ))}
-      <Button onClick={() => setFollowOpen(true)}>
+      <Button aria-pressed={tab === "follow"} onClick={() => { setTab("follow"); setManaging(false); setLocalQuery(""); }}>
         我的追剧{followNewCount(followList) > 0 ? ` ${followNewCount(followList)}` : ""}
       </Button>
     </SegmentedControl>
-    {(
-      <Modal open={followOpen} label="我的追剧" onClose={() => setFollowOpen(false)}>
-        {followSorted.length === 0 ? <Empty title="还没有追剧" sub="去播放页点铃铛添加" /> : (
-          <div className="grid grid-cols-2 gap-3">
-            {followSorted.map((i) => (
-              <MediaCard key={`${i.sourceId}:${i.videoId}`} title={i.title} cover={i.cover} coverSourceId={i.sourceId}
-                badge={`全 ${i.episodeCount} 集`} badgeTone={i.episodeCount > i.seenEpisodes ? "update" : "default"}
-                subtitle={i.episodeCount > i.seenEpisodes ? "有新集" : undefined}
-                onOpen={() => { markFollowSeen(i.sourceId, i.videoId, i.episodeCount); setFollowOpen(false);
-                  void activateSourceAndPush(i.sourceId, { kind: "feed", videoIds: [i.videoId], index: 0, title: i.title }); }} />
-            ))}
-          </div>
-        )}
-      </Modal>
-    )}
     </>
   );
 
@@ -2621,6 +2606,18 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
             <FavoriteSyncState wide={wide} />
           ) : (loading || otherFilterHydrating) && !cardsCount && !localFilterEmpty ? (
             <PosterGridSkeleton count={isMobile ? 6 : 10} wide={wide} />
+          ) : tab === "follow" ? (
+            followSorted.length ? (
+              <div className="grid grid-cols-2 gap-3">
+                {followSorted.map((i) => (
+                  <MediaCard key={`${i.sourceId}:${i.videoId}`} title={i.title} cover={i.cover} coverSourceId={i.sourceId}
+                    badge={`全 ${i.episodeCount} 集`} badgeTone={i.episodeCount > i.seenEpisodes ? "update" : "default"}
+                    subtitle={i.episodeCount > i.seenEpisodes ? "有新集" : undefined}
+                    onOpen={() => { markFollowSeen(i.sourceId, i.videoId, i.episodeCount);
+                      void activateSourceAndPush(i.sourceId, { kind: "feed", videoIds: [i.videoId], index: 0, title: i.title }); }} />
+                ))}
+              </div>
+            ) : <Empty icon={<IStar size={24} />} title="还没有追剧" sub="去播放页点铃铛添加" />
           ) : tab === "fav" && displayFavEntries.length ? (
             <VirtualMediaGrid
               items={displayFavEntries}
