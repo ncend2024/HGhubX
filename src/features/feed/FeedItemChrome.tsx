@@ -133,6 +133,8 @@ type Props = {
   topTools?: ReactNode;
   rate?: number;
   onRateSelect?: (r: number) => void;
+  danmakuOn?: boolean;
+  onToggleDanmaku?: () => void;
 };
 
 const FeedItemChrome = memo(function FeedItemChrome({
@@ -143,7 +145,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
   paused, onTogglePlay, waiting, err, scrubbing: isScrubbing, scrubPreview, scrub = null, barPct = null, barRef, playbackClock,
   onBack, enterFs, stepDir, canStep, onLike, onFav, setPanel, openTag, openTagMenu, onOpenAuthor,
   muted, onToggleMuted, swipeEnabled, swipeEp, onToggleSwipe, onLock,
-  onBarDown, onBarMove, onBarUp, onRetryStream, onSiteAccessResolved, recoveryKey, topTools, rate, onRateSelect,
+  onBarDown, onBarMove, onBarUp, onRetryStream, onSiteAccessResolved, recoveryKey, topTools, rate, onRateSelect, danmakuOn, onToggleDanmaku,
 }: Props) {
   const { capabilities, activeSource } = useSourceState();
   const { hiddenPlaybackButtons } = usePreferences();
@@ -271,6 +273,12 @@ const FeedItemChrome = memo(function FeedItemChrome({
             <Button onClick={() => setRateOpen(true)} className="flex flex-col items-center gap-1 pressable" aria-label="倍速">
               <span className="text-[15px] font-bold text-white hg-ov-shadow-strong tabular-nums">{rate}x</span>
               <span className="text-[12px] text-white/95 hg-ov-shadow-strong">倍速</span>
+            </Button>
+          )}
+          {kind === "video" && onToggleDanmaku && (
+            <Button onClick={onToggleDanmaku} className="flex flex-col items-center gap-1 pressable" aria-pressed={danmakuOn} aria-label="弹幕">
+              <span className="text-[15px] font-bold hg-ov-shadow-strong" style={{ color: danmakuOn ? "#fff" : "rgba(255,255,255,.45)" }}>弹</span>
+              <span className="text-[12px] text-white/95 hg-ov-shadow-strong">弹幕{danmakuOn ? "开" : "关"}</span>
             </Button>
           )}
           {capabilities.detail.comments && !isHidden("comments") && (
