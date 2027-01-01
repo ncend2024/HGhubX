@@ -257,12 +257,12 @@ const FeedItemChrome = memo(function FeedItemChrome({
           style={{ right: "calc(var(--feed-sar, var(--sar, 0px)) + 12px)", bottom: `calc(var(--mobile-feed-sab, var(--sab, 0px)) + ${bottomInset}px + var(--mobile-action-rail-clearance, 108px))` }}>
           {!isHidden("favorite") && <Button onClick={() => void onFav()} disabled={collectPending} aria-busy={collectPending} className="mobile-action-favorite flex flex-col items-center gap-1 pressable" aria-pressed={collected} aria-label={tr("common.favorites")}>
             {collected ? <IStarF size={27} className="hg-gold" /> : <IStar size={27} className="hg-ink hg-ov-shadow" />}
-            <span className="text-[12px] text-white/95 hg-ov-shadow-strong">收藏</span>
+            <span className="text-[12px] text-white/95 hg-ov-shadow-strong">{collected ? "已藏" : "收藏"}</span>
           </Button>}
           {kind === "video" && meta.episodes.length > 1 && (
             <Button onClick={onToggleFollow} className="flex flex-col items-center gap-1 pressable" aria-pressed={following} aria-label="追剧">
               {following ? <IBellF size={27} className="text-neon" /> : <IBell size={27} className="hg-ink hg-ov-shadow" />}
-              <span className="text-[12px] text-white/95 hg-ov-shadow-strong">追剧</span>
+              <span className="text-[12px] text-white/95 hg-ov-shadow-strong">{following ? "已追" : "追剧"}</span>
             </Button>
           )}
           {kind === "video" && rate !== undefined && onRateSelect && (
