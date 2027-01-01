@@ -850,9 +850,23 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
                 <div className="text-[14px] text-on">播放自动横屏全屏</div>
                 <div className="text-[12px] text-mut">横屏视频开播自动全屏横放，竖屏短剧不受影响</div>
               </div>
-              <Toggle desktop on={autoQualityDrop} onChange={(next: boolean) => { setAutoQualityDrop(next); try { localStorage.setItem("hghubx.autoQualityDrop", next ? "1" : "0"); } catch { /* ignore */ } }} label="卡顿自动降清晰度" />
-              <Toggle desktop on={autoSourceSwitch} onChange={(next: boolean) => { setAutoSourceSwitch(next); try { localStorage.setItem("hghubx.autoSourceSwitch", next ? "1" : "0"); } catch { /* ignore */ } }} label="播放失败自动换源" />
               <Toggle desktop on={autoLandscapeFs} onChange={(next: boolean) => { setAutoLandscapeFs(next); try { localStorage.setItem("hghubx.autoLandscapeFs", next ? "1" : "0"); } catch { /* ignore */ } }} label="播放自动横屏全屏" />
+            </div>
+            <div className="ios-settings-row">
+              <span className="ios-setting-icon"><IPip size={16} /></span>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] text-on">卡顿自动降清晰度</div>
+                <div className="text-[12px] text-mut">卡顿15秒自动降一档，流畅后升回</div>
+              </div>
+              <Toggle desktop on={autoQualityDrop} onChange={(next: boolean) => { setAutoQualityDrop(next); try { localStorage.setItem("hghubx.autoQualityDrop", next ? "1" : "0"); } catch { /* ignore */ } }} label="卡顿自动降清晰度" />
+            </div>
+            <div className="ios-settings-row">
+              <span className="ios-setting-icon"><IPip size={16} /></span>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] text-on">播放失败自动换源</div>
+                <div className="text-[12px] text-mut">播不出自动换备用源续播</div>
+              </div>
+              <Toggle desktop on={autoSourceSwitch} onChange={(next: boolean) => { setAutoSourceSwitch(next); try { localStorage.setItem("hghubx.autoSourceSwitch", next ? "1" : "0"); } catch { /* ignore */ } }} label="播放失败自动换源" />
             </div>
             <SleepTimerSetting />
             {(hasPictureEnhance || hasAmbientGlow || hasBalanceVolume) && (
