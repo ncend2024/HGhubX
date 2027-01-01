@@ -884,7 +884,7 @@ export const FeedMobileTopTools = memo(function FeedMobileTopTools({
   qualityMode: rawQualityMode, qualityPillLabel: rawQualityPillLabel,
   onSelectQuality, qualityMenuOpen = false, onOpenQualityMenu,
   muted = false, onToggleMuted, onLock, onOpenMore,
-  playbackDisabled = false, searchLabel, onSearch, seriesTitle, getPlayTime, getDuration,
+  playbackDisabled = false, searchLabel, onSearch, seriesTitle, getPlayTime, getDuration, rate, onRate,
 }: {
   isDesktop: boolean;
   controlsLocked: boolean;
@@ -915,6 +915,8 @@ export const FeedMobileTopTools = memo(function FeedMobileTopTools({
   seriesTitle?: string;
   getPlayTime?: () => number;
   getDuration?: () => number;
+  rate?: number;
+  onRate?: () => void;
 }) {
   const { hiddenPlaybackButtons } = usePreferences();
   const toast = useToast();
@@ -954,6 +956,7 @@ export const FeedMobileTopTools = memo(function FeedMobileTopTools({
           : "calc(max(var(--sar, 0px), var(--native-sar, 0px), env(safe-area-inset-right, 0px)) + 12px)",
       }}>
       <SeriesSkipButton seriesTitle={seriesTitle} getPlayTime={getPlayTime} getDuration={getDuration} />
+      {!fs && rate !== undefined && onRate && <Button type="button" aria-label="倍速" onClick={onRate} className="feed-context-search pressable"><span>{rate}x</span></Button>}
       {onSearch && !fs && <Button type="button" aria-label={searchLabel ?? tr("common.search")} onClick={onSearch} className="feed-context-search pressable">
         <ISearch size={14} /><span>{searchLabel ?? tr("common.search")}</span>
       </Button>}
