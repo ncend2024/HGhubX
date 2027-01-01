@@ -287,11 +287,11 @@ const FeedItemChrome = memo(function FeedItemChrome({
       )}
 
       {rateOpen && rate !== undefined && onRateSelect && (
-        <div className="absolute inset-0 z-50 flex items-end" onClick={() => setRateOpen(false)}>
-          <div className="w-full rounded-t-[20px] p-4 pb-8" style={{ background: "var(--p-s1, #fff)", color: "var(--p-on, #111)" }} onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[90] flex items-end" onClick={() => setRateOpen(false)}>
+          <div className="w-full rounded-t-[20px] p-4" style={{ background: "var(--p-s1, #fff)", color: "var(--p-on, #111)", paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }} onClick={(e) => e.stopPropagation()}>
             {[3, 2, 1.5, 1.25, 1, 0.75, 0.5].map((r) => (
               <button key={r} type="button" onClick={() => { onRateSelect(r); setRateOpen(false); }} className="w-full flex items-center justify-between py-3 text-[15px]" style={{ color: r === rate ? "#f97316" : undefined, fontWeight: r === rate ? 700 : 400 }}>
-                <span>{r.toFixed(r === 1 ? 1 : 2).replace(/0$/, "")}x</span>{r === rate && <span>✓</span>}
+                <span>{r === 1 ? "1.0" : r}x</span>{r === rate && <span>✓</span>}
               </button>
             ))}
           </div>
