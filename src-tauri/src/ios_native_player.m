@@ -708,6 +708,7 @@ static char *hg_json_cstr(id obj) {
     (void)controller;
     // 老爷: mark active at willStart, else background observer pauses before DidStart fires.
     self.pipActive = YES;
+    hg_emit_pip_state(1, 0);
 }
 
 - (void)pictureInPictureControllerDidStartPictureInPicture:(AVPictureInPictureController *)controller {
