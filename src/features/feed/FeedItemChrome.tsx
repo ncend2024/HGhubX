@@ -1,4 +1,4 @@
-import { memo, type Dispatch, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode, type SetStateAction } from "react";
+import { memo, useState, type Dispatch, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode, type SetStateAction } from "react";
 import { Button } from "../../shared/ui/ios/controls";
 import { PreferenceStorageNotice } from "../../shared/ui/PreferenceStorageNotice";
 import { Loader } from "../../shared/ui/ios/effects";
