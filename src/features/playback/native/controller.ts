@@ -45,7 +45,7 @@ export function startNative(
     });
   };
   const player = connect(initial.route, activeDecoderMode, abort);
-  const visible = () => !document.hidden || isNativePipActive() || (!!read().backgroundPlay && !(isIos && muted));
+  const visible = () => !document.hidden || isNativePipActive() || !!read().autoPip || (!!read().backgroundPlay && !(isIos && muted));
   let hideTimer = 0;
   const applyPlay = () => {
     if (stopped || failed) return;
