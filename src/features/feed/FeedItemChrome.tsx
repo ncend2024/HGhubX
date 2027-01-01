@@ -259,7 +259,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
             {collected ? <IStarF size={27} className="hg-gold" /> : <IStar size={27} className="hg-ink hg-ov-shadow" />}
             <span className="text-[12px] text-white/95 hg-ov-shadow-strong">{collected ? "已藏" : "收藏"}</span>
           </Button>}
-          {kind === "video" && meta.episodes.length > 1 && (
+          {kind === "video" && meta.episodes.length > 1 && !isHidden("follow") && (
             <Button onClick={onToggleFollow} className="flex flex-col items-center gap-1 pressable" aria-pressed={following} aria-label="追剧">
               {following ? <IBellF size={27} className="text-neon" /> : <IBell size={27} className="hg-ink hg-ov-shadow" />}
               <span className="text-[12px] text-white/95 hg-ov-shadow-strong">{following ? "已追" : "追剧"}</span>
@@ -271,8 +271,8 @@ const FeedItemChrome = memo(function FeedItemChrome({
               <span className="text-[12px] text-white/95 hg-ov-shadow-strong">倍速</span>
             </Button>
           )}
-          {kind === "video" && onToggleDanmaku && (
-            {!isHidden("danmakuToggle") && <Button onClick={onToggleDanmaku} className="flex flex-col items-center gap-1 pressable" aria-pressed={danmakuOn} aria-label="弹幕">
+          {kind === "video" && onToggleDanmaku && !isHidden("danmakuToggle") && (
+            <Button onClick={onToggleDanmaku} className="flex flex-col items-center gap-1 pressable" aria-pressed={danmakuOn} aria-label="弹幕">
               <span className="text-[12px] font-bold hg-ov-shadow-strong" style={{ color: danmakuOn ? "#fff" : "rgba(255,255,255,.45)" }}>弹</span>
               <span className="text-[12px] text-white/95 hg-ov-shadow-strong">{danmakuOn ? "开" : "关"}</span>
             </Button>
@@ -409,7 +409,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
                   <div className="mobile-video-author truncate">@{meta.author}</div>
                 ))}
                 <p className="text-[15px] font-semibold leading-snug hg-ink-2 hg-ov-shadow-strong clamp-2">{meta.episodeTitle || meta.title}</p>
-                {kind === "video" && meta.episodes.length > 1 && (capabilities.detail.episodes ? (
+                {kind === "video" && meta.episodes.length > 1 && !isHidden("follow") && (capabilities.detail.episodes ? (
                   <div className="min-w-0">
                     <Button type="button" onClick={() => setPanel("episodes")}
                       aria-label={episodes.length > 0 ? tr("feed.episodesCurrentlyEp", curEp, episodes.length) : tr("common.episodes")}
