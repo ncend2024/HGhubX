@@ -173,7 +173,7 @@ export function useDanmakuSession(args: {
   const enabledServers = useMemo(() => getEnabledDanmakuServers(config), [config]);
   const hasConfiguredServers = enabledServers.length > 0;
   const autoLoadThisSource = Boolean(
-    config.autoMatchMode === "all" || (sourceId && config.autoLoadSources[sourceId] === true),
+    config.autoMatchMode === "all" || (sourceId && config.autoLoadSources[sourceId] !== false),
   );
 
   const filteredItems = useMemo(
