@@ -267,7 +267,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
           )}
           {kind === "video" && rate !== undefined && onRateSelect && (
             <Button onClick={() => setRateOpen(true)} className="flex flex-col items-center gap-1 pressable" aria-label="倍速">
-              <span className="text-[15px] font-bold text-white hg-ov-shadow-strong tabular-nums">{rate}x</span>
+              <span className="text-[12px] font-bold text-white hg-ov-shadow-strong tabular-nums whitespace-nowrap">{rate}x</span>
               <span className="text-[12px] text-white/95 hg-ov-shadow-strong">倍速</span>
             </Button>
           )}
