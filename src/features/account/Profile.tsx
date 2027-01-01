@@ -38,7 +38,7 @@ import { ActiveSourcePill } from "../../shared/ui/ActiveSourcePill";
 import { LocalSearchInput } from "../../shared/ui/LocalSearchInput";
 import { ScrollEdgeButtons } from "../../shared/ui/ScrollEdgeButtons";
 import AppUpdateDot from "../../shared/ui/AppUpdateDot";
-import { followNewCount, markFollowSeen, useFollowSeries } from "../follow/followStore";
+import { followNewCount, markFollowSeen, toggleFollow, useFollowSeries } from "../follow/followStore";
 import { MediaCard, VirtualMediaGrid } from "../../shared/ui/cards";
 import { classifyCoverAspect, type CoverAspect } from "../../shared/ui/coverFit";
 import { cardEpisodeLabel } from "../../shared/lib/episodeDisplay";
@@ -2610,11 +2610,14 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
             followSorted.length ? (
               <div className="grid grid-cols-2 gap-3">
                 {followSorted.map((i) => (
-                  <MediaCard key={`${i.sourceId}:${i.videoId}`} title={i.title} cover={i.cover} coverSourceId={i.sourceId}
+                  <div key={`${i.sourceId}:${i.videoId}`} className="relative">
+                  <MediaCard title={i.title} cover={i.cover} coverSourceId={i.sourceId}
                     badge={`全 ${i.episodeCount} 集`} badgeTone={i.episodeCount > i.seenEpisodes ? "update" : "default"}
                     subtitle={i.episodeCount > i.seenEpisodes ? "有新集" : undefined}
                     onOpen={() => { markFollowSeen(i.sourceId, i.videoId, i.episodeCount);
                       void activateSourceAndPush(i.sourceId, { kind: "feed", videoIds: [i.videoId], index: 0, title: i.title }); }} />
+                  <Button onClick={() => toggleFollow(i)} className="absolute right-2 top-2 rounded-full px-2 py-1 text-[11px] text-white" style={{ background: "rgba(18,18,20,.72)" }}>取消追剧</Button>
+                  </div>
                 ))}
               </div>
             ) : <Empty icon={<IBell size={24} />} title="还没有追剧" sub="去播放页点铃铛添加" />
