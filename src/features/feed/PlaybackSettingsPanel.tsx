@@ -25,7 +25,7 @@ import { LanHandoffIcon } from "../settings/lan/lanIcons";
 
 
 /* 老爷播放开关：与设置页同一 localStorage 键 */
-function LocalToggleRow({ title, desc, storageKey, defaultOn, icon }: { title: string; desc: string; storageKey: string; defaultOn?: boolean; icon?: ReactNode }) {
+function LocalToggleRow({ title, desc, storageKey, defaultOn, icon, onToggle }: { title: string; desc: string; storageKey: string; defaultOn?: boolean; icon?: ReactNode; onToggle?: (on: boolean) => void }) {
   const [on, setOn] = useState(() => { try { const v = localStorage.getItem(storageKey); return v === null ? !!defaultOn : v === "1"; } catch { return !!defaultOn; } });
   return (
     <div className="ios-settings-row playback-setting-row">
@@ -34,7 +34,7 @@ function LocalToggleRow({ title, desc, storageKey, defaultOn, icon }: { title: s
         <div className="playback-setting-title text-[14px] text-on">{title}</div>
         <div className="playback-setting-desc text-[12px] text-mut">{desc}</div>
       </div>
-      <Toggle desktop on={on} label={title} onChange={(next: boolean) => { setOn(next); try { localStorage.setItem(storageKey, next ? "1" : "0"); } catch { /* ignore */ } }} />
+      <Toggle desktop on={on} label={title} onChange={(next: boolean) => { setOn(next); onToggle?.(next); try { localStorage.setItem(storageKey, next ? "1" : "0"); } catch { /* ignore */ } }} />
     </div>
   );
 }
@@ -109,6 +109,7 @@ export function PlaybackSettingsPanel({
   onOpenHandoff, danmakuOn = false, onOpenDanmaku, onClose,
 }: PlaybackSettingsPanelProps) {
   const sleep = useSleepTimer();
+  const [preloadOn, setPreloadOn] = useState(() => { try { return localStorage.getItem("hghubx.preloadNext") !== "0"; } catch { return true; } });
   const [showCustomSleep, setShowCustomSleep] = useState(false);
   const [customSleepDraft, setCustomSleepDraft] = useState("");
   const tiles: QuickTile[] = [];
@@ -300,7 +301,8 @@ export function PlaybackSettingsPanel({
           <LocalToggleRow icon={<IExpand size={16} />} title="播放自动横屏全屏" desc="横屏视频开播自动全屏横放" storageKey="hghubx.autoLandscapeFs" />
           <LocalToggleRow icon={<IRefresh size={16} />} title="卡顿自动降清晰度" desc="卡顿15秒降一档，流畅后升回" storageKey="hghubx.autoQualityDrop" defaultOn />
           <LocalToggleRow icon={<IGlobe size={16} />} title="播放失败自动换源" desc="播不出自动换备用源续播" storageKey="hghubx.autoSourceSwitch" />
-          <LocalToggleRow icon={<IClock size={16} />} title="下一集预加载" desc="本集即将结束时预加载下一集，开启可能增加流量" storageKey="hghubx.preloadNext" defaultOn />
+          <LocalToggleRow icon={<IClock size={16} />} title="下一集预加载" desc="本集即将结束时预加载下一集，开启可能增加流量" storageKey="hghubx.preloadNext" defaultOn onToggle={setPreloadOn} />
+          {preloadOn && <LocalToggleRow icon={<IClock size={16} />} title="预加载提示" desc="预加载时弹出提示" storageKey="hghubx.preloadToast" defaultOn />}
           <div className="ios-settings-row playback-setting-row playback-setting-fit-row">
             <span className="ios-setting-icon"><IExpand size={16} /></span>
             <div className="playback-setting-title text-[14px] text-on">{tr("feed.aspectFit")}</div>
