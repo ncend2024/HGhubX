@@ -292,7 +292,7 @@ export default function Feed({
     if (!active || isDesktop || fs || !landscapeVideo || paused) return;
     if (autoFsDoneRef.current === playKey) return;
     try {
-      if (localStorage.getItem("hghubx.autoLandscapeFs") === "1") { autoFsDoneRef.current = playKey; enterFs(); }
+      if (localStorage.getItem("hghubx.autoLandscapeFs") === "1") { autoFsDoneRef.current = playKey; enterFs(true); }
     } catch { /* ignore */ }
   }, [active, isDesktop, fs, landscapeVideo, paused, enterFs, playKey]);
 
