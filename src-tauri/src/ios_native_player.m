@@ -245,6 +245,7 @@ static char *hg_json_cstr(id obj) {
     item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmTimeDomain;
 
     AVPlayer *player = [AVPlayer playerWithPlayerItem:item];
+    if (@available(iOS 15.0, *)) player.audiovisualBackgroundPlaybackPolicy = AVPlayerAudiovisualBackgroundPlaybackPolicyAutomatic;
     player.automaticallyWaitsToMinimizeStalling = YES;
     player.allowsExternalPlayback = NO;
     player.preventsDisplaySleepDuringVideoPlayback = YES;
