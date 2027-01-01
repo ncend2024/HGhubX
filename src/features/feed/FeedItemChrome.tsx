@@ -9,7 +9,7 @@ import { toggleFollow, useFollowSeries } from "../follow/followStore";
 import { isPlaybackButtonAlwaysVisible, type PlaybackButton } from "../../shared/model/playbackControls";
 import { BufferingIndicator, PlaybackProgress, playbackLockRightInset, type PlaybackClock } from "../playback";
 import {
-  IBack, IChevR, IChevronDown, IChevronUp, IComment, IExpand, IFileText,
+  IBack, IBell, IBellF, IChevR, IChevronDown, IChevronUp, IComment, IExpand, IFileText,
   IHeart, IHeartF, IList, ILockF, IMore, IPlayF, IStar, IStarF, IVertSwap, IVol, IVolMute,
 } from "../../shared/ui/icons";
 import { CurrentVideoTags } from "./CurrentVideoTags";
@@ -260,7 +260,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
           </Button>}
           {kind === "video" && meta.episodes.length > 1 && (
             <Button onClick={onToggleFollow} className="flex flex-col items-center gap-1 pressable" aria-pressed={following} aria-label="追剧">
-              <span className="text-[24px] leading-none" style={{ filter: following ? "none" : "grayscale(1) opacity(.85)" }}>🔔</span>
+              {following ? <IBellF size={27} className="text-neon" /> : <IBell size={27} className="hg-ink hg-ov-shadow" />}
               <span className="text-[12px] text-white/95 hg-ov-shadow-strong">追剧</span>
             </Button>
           )}
