@@ -480,7 +480,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
                 <IVertSwap size={18} />
               </Button>}
               {!landscapeVideo && !isHidden("fullscreen") && <Button disabled={playbackDisabled} aria-label={tr("common.fullscreen")} onClick={() => enterFs(landscapeVideo)} className={`mobile-playback-fullscreen ${playbackDisabled ? "opacity-40 cursor-not-allowed" : ""}`}><IExpand size={19} /></Button>}
-              {landscapeVideo && <Button onClick={() => setPanel("more")} aria-label={tr("feed.morePlaybackSettings")} className="mobile-playback-fullscreen"><IMore size={19} /></Button>}
+              {<Button onClick={() => setPanel("more")} aria-label={tr("feed.morePlaybackSettings")} className="mobile-playback-fullscreen"><IMore size={19} /></Button>}
             </div>}
           </div>
         </div>
