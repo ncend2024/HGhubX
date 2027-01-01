@@ -507,7 +507,7 @@ export default function Feed({
       playbackDisabled={kind === "video" && !canPlayMedia}
       searchLabel={kind === "post" ? tr("feed.searchPosts") : tr("feed.searchVideos")}
       onSearch={mode === "context" && capabilities.search ? cb.onOpenSearch : undefined}
-      seriesTitle={kind === "video" ? detail?.title : undefined} getPlayTime={() => playbackClock.getSnapshot()}
+      seriesTitle={kind === "video" ? detail?.title : undefined} getPlayTime={() => playbackClock.getSnapshot()} getDuration={() => duration}
     />
   ) : null), [
     isDesktop, inlineTopTools, controlsLocked, active, searching, fs, chromeIdle, rotated, vpLandscape, clean,
