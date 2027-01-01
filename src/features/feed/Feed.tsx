@@ -301,7 +301,7 @@ export default function Feed({
     const t = window.setInterval(() => {
       const remain = duration - playbackClock.getSnapshot();
       if (remain > 0 && remain <= 20 && preloadToastRef.current !== playKey) {
-        try { if (localStorage.getItem("hghubx.preloadNext") === "0") return; } catch { /* ignore */ }
+        try { if (localStorage.getItem("hghubx.preloadNext") === "0" || localStorage.getItem("hghubx.preloadToast") === "0") return; } catch { /* ignore */ }
         preloadToastRef.current = playKey;
         toast("⏳ 正在预加载下一集", "info", "playback-hint");
       }
