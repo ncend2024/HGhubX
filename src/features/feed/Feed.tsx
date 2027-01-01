@@ -515,7 +515,7 @@ export default function Feed({
       playbackDisabled={kind === "video" && !canPlayMedia}
       searchLabel={kind === "post" ? tr("feed.searchPosts") : tr("feed.searchVideos")}
       onSearch={mode === "context" && capabilities.search ? cb.onOpenSearch : undefined}
-      seriesTitle={kind === "video" ? detail?.title : undefined} getPlayTime={() => playbackClock.getSnapshot()} getDuration={() => duration}
+      seriesTitle={kind === "video" ? detail?.title : undefined} getPlayTime={() => playbackClock.getSnapshot()} getDuration={() => duration} rate={effRate} onRate={() => { unlockSpeed(); const rates=[0.5,0.75,1,1.25,1.5,2,3]; const next=rates[(rates.indexOf(effRate)+1)%rates.length] ?? 1; setRate(next); videoRef.current?.rate(next); }}
     />
   ) : null), [
     isDesktop, inlineTopTools, controlsLocked, active, searching, fs, chromeIdle, rotated, vpLandscape, clean,
