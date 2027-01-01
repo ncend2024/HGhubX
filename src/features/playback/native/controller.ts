@@ -46,8 +46,15 @@ export function startNative(
   };
   const player = connect(initial.route, activeDecoderMode, abort);
   const visible = () => !document.hidden || isNativePipActive() || (!!read().backgroundPlay && !(isIos && muted));
+  let hideTimer = 0;
   const applyPlay = () => {
     if (stopped || failed) return;
+    // 老爷: PiP 启动有延迟，切后台先等 1.2s，PiP 起来了就不暂停
+    if (document.hidden && !isNativePipActive() && wanted && clock.ready) {
+      if (!hideTimer) hideTimer = window.setTimeout(() => { hideTimer = 0; applyPlay(); }, 1200);
+      return;
+    }
+    if (hideTimer) { window.clearTimeout(hideTimer); hideTimer = 0; }
     // Both backends prepare paused. Queue the resume seek before the first
     // play command so a decoder swap never plays audio from the beginning.
     const shouldPlay = clock.ready && wanted && visible();
