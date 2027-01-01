@@ -522,7 +522,7 @@ export function useFeedMediaLoader({
     playGuard, requestPlay, putPlayUrl: putPrefetchPlayUrl, putHevcUrl,
   });
   useNextEpisodePreheat({
-    enabled: preheatReady && autoNextEpisode && nextEpisodeNum !== undefined && hasFreshNextEpUrl, clock: playbackClock, duration, preferDirect, preferFlv,
+    enabled: preheatReady && autoNextEpisode && nextEpisodeNum !== undefined && hasFreshNextEpUrl && (typeof localStorage === "undefined" || localStorage.getItem("hghubx.preloadNext") !== "0"), clock: playbackClock, duration, preferDirect, preferFlv,
     nextUrl: nextEpPreheatUrl,
     scopeKey: `${accountScope}:${lineEpoch}:${proxyRetry}:${permissionKey}:${curId}:${nextEpisodeNum ?? 0}:${qualityScopeTag}`,
     skipIntroSecs, skipOutroSecs, skipOutroEnabled, preferredQualityId: selectedQualityId,
