@@ -283,10 +283,6 @@ const FeedItemChrome = memo(function FeedItemChrome({
               <span className="text-[12px] text-white/95 hg-ov-shadow-strong tabular-nums">{fmt(meta.comment)}</span>
             </Button>
           )}
-          <Button onClick={() => setPanel("more")} className="mobile-action-more flex flex-col items-center gap-1 pressable" aria-label={tr("feed.morePlaybackSettings")}>
-            <IMore size={26} className="hg-ink hg-ov-shadow" />
-            <span className="text-[12px] hg-ink-2 hg-ov-shadow-strong">{tr("common.more")}</span>
-          </Button>
         </div>
       )}
 
@@ -484,6 +480,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
                 <IVertSwap size={18} />
               </Button>}
               {!landscapeVideo && !isHidden("fullscreen") && <Button disabled={playbackDisabled} aria-label={tr("common.fullscreen")} onClick={() => enterFs(landscapeVideo)} className={`mobile-playback-fullscreen ${playbackDisabled ? "opacity-40 cursor-not-allowed" : ""}`}><IExpand size={19} /></Button>}
+              {landscapeVideo && <Button onClick={() => setPanel("more")} aria-label={tr("feed.morePlaybackSettings")} className="mobile-playback-fullscreen"><IMore size={19} /></Button>}
             </div>}
           </div>
         </div>
