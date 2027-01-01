@@ -258,7 +258,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
             {collected ? <IStarF size={27} className="hg-gold" /> : <IStar size={27} className="hg-ink hg-ov-shadow" />}
             <span className="text-[12px] text-white/95 hg-ov-shadow-strong tabular-nums">{fmt(collectCount)}</span>
           </Button>}
-          {kind === "video" && (
+          {kind === "video" && meta.episodes.length > 1 && (
             <Button onClick={onToggleFollow} className="flex flex-col items-center gap-1 pressable" aria-pressed={following} aria-label="追剧">
               <span className="text-[24px] leading-none" style={{ filter: following ? "none" : "grayscale(1) opacity(.85)" }}>🔔</span>
               <span className="text-[12px] text-white/95 hg-ov-shadow-strong">追剧</span>
@@ -389,7 +389,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
                   <div className="mobile-video-author truncate">@{meta.author}</div>
                 ))}
                 <p className="text-[15px] font-semibold leading-snug hg-ink-2 hg-ov-shadow-strong clamp-2">{meta.episodeTitle || meta.title}</p>
-                {kind === "video" && (capabilities.detail.episodes ? (
+                {kind === "video" && meta.episodes.length > 1 && (capabilities.detail.episodes ? (
                   <div className="min-w-0">
                     <Button type="button" onClick={() => setPanel("episodes")}
                       aria-label={episodes.length > 0 ? tr("feed.episodesCurrentlyEp", curEp, episodes.length) : tr("common.episodes")}
