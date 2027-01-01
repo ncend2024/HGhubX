@@ -295,6 +295,8 @@ export function hasIosNativePipController(): boolean {
   return isIos && iosNativePipToggle !== null;
 }
 
+export function setIosNativePipActive(active: boolean): void { applyNativePipState(active, false); }
+
 export function toggleIosNativePip(): boolean | Promise<boolean> {
   ensureNativePipListener();
   if (!iosNativePipToggle) return false;
