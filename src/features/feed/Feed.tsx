@@ -290,9 +290,9 @@ export default function Feed({
   useEffect(() => {
     if (!active || isDesktop || fs || !landscapeVideo || paused) return;
     try {
-      if (localStorage.getItem("hghubx.autoLandscapeFs") === "1") setFs(true);
+      if (localStorage.getItem("hghubx.autoLandscapeFs") === "1") enterFs();
     } catch { /* ignore */ }
-  }, [active, isDesktop, fs, landscapeVideo, paused, setFs]);
+  }, [active, isDesktop, fs, landscapeVideo, paused, enterFs]);
 
   /* 卡顿自动降清晰度（老爷）：播放中卡≥15s 降一档，健康30s 升回；多档才生效，临时覆盖 */
   const stallRef = useRef<{ since: number; healthySince: number; lowered: boolean; key: string }>({ since: 0, healthySince: 0, lowered: false, key: "" });
