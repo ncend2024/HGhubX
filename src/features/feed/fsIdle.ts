@@ -24,9 +24,11 @@ export function useHomeNavIdle(active: boolean, phase: IdlePhase, fadeOpacity: n
  * through autoplay, automatic episode/source switches and resume, until the
  * user taps the surface (or uses the mouse/keyboard on desktop). `arm()` only
  * (re)schedules the fade-out from the current phase and never reveals;
- * `wake()` is the explicit manual reveal. Pause/error/panel states force the
- * controls visible via `forceVisible`; when that lifts (resume, panel close)
- * the controls show once and then fade on the usual timer.
+ * `wake()` is the explicit manual reveal. Pause/error states force the
+ * controls visible via `forceVisible`; when that lifts (resume, error
+ * cleared) the controls show once and then fade on the usual timer. Open
+ * panels/menus do not force visibility: Feed force-closes them the moment
+ * the controls fade out, and overlay interaction re-arms this timer.
  *
  * The home bottom navigation keeps its original behaviour (visible on entry,
  * then fade/hide) on a separate phase sharing the same timer, so making the
@@ -129,6 +131,18 @@ export function useFsIdle(
     if (was && !forceVisible && delaySecs > 0) wake();
   }, [forceVisible, delaySecs, wake]);
 
+  // Overlay interaction (scrolling a panel, dragging a slider, typing in
+  // search/comments) keeps the controls — and therefore the overlay, which
+  // force-closes on fade-out — alive. `arm` preserves the current phase, so
+  // touching the video surface never reveals hidden controls by itself.
+  const lastActivityArmRef = useRef(0);
+  const activityArm = useCallback(() => {
+    const now = performance.now();
+    if (now - lastActivityArmRef.current < 250) return;
+    lastActivityArmRef.current = now;
+    arm();
+  }, [arm]);
+
   const activity: DOMAttributes<HTMLDivElement> = {
     onFocusCapture(event) {
       let keyboard = false;
@@ -139,6 +153,10 @@ export function useFsIdle(
     onBlurCapture: arm,
     onPointerMove: isDesktop ? onPointerMove : undefined,
     onWheelCapture: wake,
+    onTouchMoveCapture: activityArm,
+    onScrollCapture: activityArm,
+    onInputCapture: activityArm,
+    onKeyDownCapture: wake,
     onPointerDownCapture(event) {
       const surface = event.target instanceof Element && !!event.target.closest("[data-playback-surface]");
       if (!isDesktop && surface) return; // The gesture handler must first see the idle state.
