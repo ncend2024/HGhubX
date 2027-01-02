@@ -54,3 +54,18 @@ export function markFollowSeen(sourceId: string, videoId: number, episodeCount: 
 export function followNewCount(list: FollowItem[]): number {
   return list.filter((i) => i.episodeCount > i.seenEpisodes).length;
 }
+/** 下拉刷新追剧集数：只更新 episodeCount，seenEpisodes 不动，新集靠差值标记 */
+export function updateFollowEpisodeCounts(counts: Array<{ sourceId: string; videoId: number; episodeCount: number }>) {
+  if (!counts.length) return;
+  const byKey = new Map(counts.map((c) => [`${c.sourceId}:${c.videoId}`, c.episodeCount]));
+  save(load().map((i) => {
+    const next = byKey.get(`${i.sourceId}:${i.videoId}`);
+    return next !== undefined && next > 0 ? { ...i, episodeCount: next } : i;
+  }));
+}
+/** 批量取消追剧（管理模式） */
+export function removeFollows(items: Array<{ sourceId: string; videoId: number }>) {
+  if (!items.length) return;
+  const drop = new Set(items.map((i) => `${i.sourceId}:${i.videoId}`));
+  save(load().filter((i) => !drop.has(`${i.sourceId}:${i.videoId}`)));
+}
