@@ -208,7 +208,7 @@ pub(super) fn dispatch(
     }
     let source = match action {
         "open" => Some(url.ok_or(())?),
-        "tracks" | "audio" | "subtitle" | "play" | "pause" | "seek" | "volume" | "fit"
+        "tracks" | "audio" | "subtitle" | "play" | "pause" | "seek" | "volume" | "fit" | "autopip"
         | "rotation" | "pip" | "rate" | "status" | "stats" | "hwdec" | "close" => None,
         _ => return Err(()),
     };
