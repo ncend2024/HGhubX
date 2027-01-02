@@ -176,6 +176,7 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
   const [danmakuOpen, setDanmakuOpen] = useState(false);
   const { capabilities, lineEpoch, activeSource } = useSourceState();
   const followList = useFollowSeries();
+  const [rateOpen, setRateOpen] = useState(false);
   const { hiddenPlaybackButtons } = usePreferences();
   const portraitDock = usePortraitDock();
   const portraitDockSupported = isDesktop && isDesktopPortraitDockSupported();
@@ -562,15 +563,21 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
               )}
               {!isHidden("rate") && <Button
                 aria-label={tr("feed.switchSpeedCurrentX", effRate)}
-                onClick={() => {
-                  onUnlockSpeed();
-                  const next = nextQuickRate(effRate);
-                  setRate(next);
-                  videoRef.current?.rate(next);
-                }}
+                onClick={() => setRateOpen(true)}
                 className={`mobile-fs-pill shrink-0 flex items-center gap-1 px-3 h-9 rounded-full text-[13px] font-bold pressable ${effRate !== 1 ? "bg-white text-[#191919]" : "hg-chip hg-ink-2"}`}>
                 <IBoltF size={12} />{effRate}x
               </Button>}
+              {rateOpen && (
+                <div className="fixed inset-0 z-[90] flex items-end" onClick={() => setRateOpen(false)}>
+                  <div className="w-full rounded-t-3xl p-4" style={{ background: "var(--p-s1,#fff)", color: "var(--p-on,#111)", paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }} onClick={(e) => e.stopPropagation()}>
+                    {[3, 2, 1.5, 1.25, 1, 0.75, 0.5].map((r) => (
+                      <Button key={r} onClick={() => { onUnlockSpeed(); setRate(r); videoRef.current?.rate(r); setRateOpen(false); }} className="flex w-full items-center justify-between py-3 text-[16px]" style={effRate === r ? { color: "#f97316", fontWeight: 700 } : undefined}>
+                        <span>{r === 1 ? "1.0" : r}x</span>{effRate === r && <span>✓</span>}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {!landscapeStage && kind === "video" && capabilities.detail.episodes && episodes.length > 1 && !isHidden("episodePicker") && (
                 <Button onClick={() => setPanel("episodes")} aria-label={tr("common.episodes")} title={tr("common.episodes")}
                   className="mobile-fs-btn mobile-fs-ep-icon hg-chip shrink-0 rounded-full flex items-center justify-center pressable">
