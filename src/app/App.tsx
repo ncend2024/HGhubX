@@ -28,6 +28,7 @@ import {
 } from "../shared/model/quickOverlays";
 import { ActiveSourcePill } from "../shared/ui/ActiveSourcePill";
 import { api, APP_VERSION, isMobile, platform, selfTest, type SourceCookiesUpdatedEvent } from "../shared/api/api";
+import { refreshFollowEpisodeCounts } from "../features/follow/followStore";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import {
@@ -275,6 +276,22 @@ const TabBar = memo(function TabBar({ swipe, homeIdle, duoEdge = "bottom", retur
   const followNew = followNewCount(useFollowSeries());
   const { tab, setTab } = useNavigation();
   const availableTabs = useAvailableTabs();
+  const toast = useToast();
+  const followCheckDoneRef = useRef(false);
+  useEffect(() => {
+    if (followCheckDoneRef.current) return;
+    followCheckDoneRef.current = true;
+    // 老爷: 打开 App 自动查一次追剧更新，延迟几秒不和首页加载抢；有新集才提示
+    const t = window.setTimeout(() => {
+      void refreshFollowEpisodeCounts((sourceId, videoId) => api.sourceVideoDetail(sourceId, videoId))
+        .then(({ updatedShows, addedEpisodes }) => {
+          if (updatedShows > 0) toast(`🔔 追剧更新：${updatedShows} 部新增 ${addedEpisodes} 集`, "ok");
+        })
+        .catch(() => {});
+    }, 3000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const allItems = [
     { key: "home", label: tr("nav.home"), Icon: IHome, Active: IHomeF },
     { key: "search", label: tr("common.search"), Icon: ISearch, Active: ISearchF },
