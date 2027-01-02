@@ -32,6 +32,7 @@ import type { FeedMeta } from "./useFeedActions";
 import type { FeedPanel } from "./useFeedViewport";
 import { TrackMenu } from "../playback/TrackMenu";
 import { PlaybackSettingsPanel } from "./PlaybackSettingsPanel";
+import { toggleFollow, useFollowSeries } from "../follow/followStore";
 import { PanelSwipeArea } from "./PanelSwipeArea";
 import { DuoSeatedDeck, type SeatedTab } from "./DuoSeatedDeck";
 import { ScrubTimePill, type ScrubPreviewStore } from "./scrubPreviewStore";
@@ -174,6 +175,7 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
 }: Omit<Props, "clean">) {
   const [danmakuOpen, setDanmakuOpen] = useState(false);
   const { capabilities, lineEpoch, activeSource } = useSourceState();
+  const followList = useFollowSeries();
   const { hiddenPlaybackButtons } = usePreferences();
   const portraitDock = usePortraitDock();
   const portraitDockSupported = isDesktop && isDesktopPortraitDockSupported();
@@ -708,6 +710,8 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
               onLock={lockControls}
               collected={collected} collectPending={collectPending} onFav={onFav}
               liked={liked} likePending={likePending} onLike={onLike}
+              following={Boolean(activeSource && curId && followList.some((i) => i.sourceId === activeSource.id && i.videoId === curId))}
+              onToggleFollow={meta.episodes.length > 1 && activeSource && curId ? () => { const added = toggleFollow({ sourceId: activeSource.id, videoId: curId, title: meta.title, cover: meta.cover, episodeCount: meta.episodes.length }); toast(added ? "🔔 已加入追剧" : "🔕 已取消追剧", "info", "playback-hint"); } : undefined}
               canComments={capabilities.detail.comments} onOpenComments={() => setPanel("comments")}
               canSwipeEpisode={kind === "video" && capabilities.detail.episodes}
               swipeEp={swipeEp}
