@@ -573,9 +573,9 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
               </Button>}
               {rateOpen && (
                 <div className={`fixed inset-0 z-[90] flex ${landscapeStage ? "items-stretch justify-end" : "items-end"}`} onClick={() => setRateOpen(false)}>
-                  <div className={landscapeStage ? "w-[160px] h-full rounded-l-3xl p-4 overflow-y-auto flex flex-col justify-center" : "w-full rounded-t-[20px] p-4"} style={{ background: "var(--p-s1,#fff)", color: "var(--p-on,#111)", paddingBottom: landscapeStage ? "calc(env(safe-area-inset-bottom) + 48px)" : "calc(env(safe-area-inset-bottom, 0px) + 24px)" }} onClick={(e) => e.stopPropagation()}>
+                  <div className={landscapeStage ? "w-[160px] h-full rounded-l-3xl p-4 overflow-y-auto flex flex-col justify-center" : "w-full rounded-t-[20px] p-4"} style={{ background: "var(--p-s1,#fff)", color: "var(--p-on,#111)", paddingBottom: landscapeStage ? 16 : "calc(env(safe-area-inset-bottom, 0px) + 24px)" }} onClick={(e) => e.stopPropagation()}>
                     {[3, 2, 1.5, 1.25, 1, 0.75, 0.5].map((r) => (
-                      <Button key={r} onClick={() => { onUnlockSpeed(); setRate(r); videoRef.current?.rate(r); setRateOpen(false); }} className={`flex w-full items-center justify-between py-3 ${landscapeStage ? "text-[16px]" : "text-[15px]"}`} style={effRate === r ? { color: "#f97316", fontWeight: 700 } : undefined}>
+                      <Button key={r} onClick={() => { onUnlockSpeed(); setRate(r); videoRef.current?.rate(r); setRateOpen(false); }} className={`flex w-full items-center justify-between ${landscapeStage ? "h-12 py-0 text-[16px]" : "py-3 text-[15px]"}`} style={effRate === r ? { color: "#f97316", fontWeight: 700 } : undefined}>
                         <span>{r === 1 ? "1.0" : r}x</span>{effRate === r && <span>✓</span>}
                       </Button>
                     ))}
