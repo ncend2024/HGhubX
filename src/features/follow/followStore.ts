@@ -63,6 +63,10 @@ export function updateFollowEpisodeCounts(counts: Array<{ sourceId: string; vide
     return next !== undefined && next > 0 ? { ...i, episodeCount: next } : i;
   }));
 }
+const CHECK_AT_KEY = "hghubx.followCheckAt";
+export function followLastCheckAt(): number {
+  try { return Number(localStorage.getItem(CHECK_AT_KEY)) || 0; } catch { return 0; }
+}
 /** 逐部查追剧最新集数（顺序请求，不并发压源站）；返回更新部数与新增集数 */
 export async function refreshFollowEpisodeCounts(
   fetchDetail: (sourceId: string, videoId: number) => Promise<{ episodes?: unknown[] } | null>,
@@ -81,6 +85,7 @@ export async function refreshFollowEpisodeCounts(
     } catch { /* 单部失败跳过 */ }
   }
   updateFollowEpisodeCounts(counts);
+  try { localStorage.setItem(CHECK_AT_KEY, String(Date.now())); } catch { /* ignore */ }
   return { updatedShows, addedEpisodes };
 }
 /** 批量取消追剧（管理模式） */
