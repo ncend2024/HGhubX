@@ -121,7 +121,7 @@ html.theme-light .video-details-score-pill { background:rgb(138 86 0 / .10); bor
 .current-video-tags-hint>span { white-space:nowrap; }
 .current-video-tags-hint-dismiss.ios-button { position:relative; display:inline-flex; align-items:center; min-width:0 !important; min-inline-size:0 !important; min-height:0 !important; min-block-size:0 !important; padding:2px 0; border:0; border-radius:0; background:transparent; box-shadow:none; color:rgb(255 255 255 / .82); font-size:11px; line-height:inherit; text-decoration:underline; text-decoration-color:rgb(255 255 255 / .4); text-underline-offset:2px; white-space:nowrap; pointer-events:auto; }
 .current-video-tags-hint-dismiss.ios-button::after { content:""; position:absolute; inset:-12px -8px; }
-.mobile-video-action-rail { --mobile-action-rail-clearance:108px; }
+.mobile-video-action-rail { --mobile-action-rail-clearance:96px; }
 .mobile-video-action-rail>.ios-button { min-width:48px; min-height:48px; pointer-events:auto; }
 .mobile-playback-dock { display:flex; align-items:center; gap:10px; margin:12px calc(var(--feed-sar,var(--sar,0px)) + 12px) 0 calc(var(--sal,0px) + 12px); pointer-events:none; }
 .mobile-playback-dock>* { pointer-events:auto; }
