@@ -2282,7 +2282,14 @@ const ShellInner = memo(function ShellInner({ collapsed, theater, portraitDocked
     let tries = 0;
     const t = window.setInterval(() => { tries++; if (tries > 10) { window.clearInterval(t); return; }
       if (resumeDoneRef.current) return;
-      const hist = [...getHistorySnapshot()].sort((a, b) => b.at - a.at);
+      let hist = [...getHistorySnapshot()];
+      try {
+        const raw = localStorage.getItem("hghubx_source_library_v1");
+        if (raw) { const parsed = JSON.parse(raw); const buckets = parsed?.buckets || {}; for (const b of Object.values(buckets) as any[]) { if (Array.isArray(b?.history)) hist.push(...b.history); } }
+        const acc = localStorage.getItem("hghubx_accounts_v1");
+        if (acc) { const parsed = JSON.parse(acc); for (const b of Object.values(parsed?.accounts || {}) as any[]) { if (Array.isArray(b?.history)) hist.push(...b.history); } }
+      } catch { /* ignore */ }
+      hist = hist.sort((a, b) => b.at - a.at);
       const row = hist.find((h) => h.dur > 0 ? h.t < h.dur - 10 && (h.t > 5 || h.ep > 1) : h.t > 5 || h.ep > 1);
       if (!row) return;
       window.clearInterval(t);
