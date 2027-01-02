@@ -44,7 +44,8 @@ export function useFsIdle(
   forceVisible = false,
 ) {
   const [idle, setIdle] = useState(false); // User-requested clean screen, independent of automatic idle.
-  const [timedPhase, setTimedPhase] = useState<IdlePhase>("hidden");
+  // 老爷: 控制栏改回原来的样子——进入先显示，几秒后淡出；想干净就用锁屏。
+  const [timedPhase, setTimedPhase] = useState<IdlePhase>("visible");
   const [navTimedPhase, setNavTimedPhase] = useState<IdlePhase>("visible");
   const enabled = delaySecs > 0 && !suspended;
   const phase: IdlePhase = delaySecs <= 0 || forceVisible ? "visible" : timedPhase;
