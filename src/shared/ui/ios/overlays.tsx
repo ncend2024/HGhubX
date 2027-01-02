@@ -271,6 +271,21 @@ function DialogFrame({ open, onClose, children, kind, sheetVariant, width, label
       if (layer.previous && available(layer.previous) && (!next || next.panel.contains(layer.previous))) {
         layer.previous.focus({ preventScroll: true });
       } else if (next) focusLayer(next);
+      // iOS 16 WKWebView: 子弹窗关闭、inert 恢复后，下层面板的滚动容器会失去触摸滚动，
+      // 点一下任意开关（触发重排）才恢复。关闭时主动重排一次滚动容器，免得用户先点一下。
+      if (next && typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches) {
+        requestAnimationFrame(() => {
+          for (const el of next.panel.querySelectorAll<HTMLElement>("*")) {
+            const oy = getComputedStyle(el).overflowY;
+            if (oy !== "auto" && oy !== "scroll") continue;
+            const top = el.scrollTop;
+            el.style.overflowY = "hidden";
+            void el.offsetHeight;
+            el.style.overflowY = "";
+            el.scrollTop = top;
+          }
+        });
+      }
     };
   }, [open, mounted, host, token, ancestors]);
   const gripDragRef = useRef<{
