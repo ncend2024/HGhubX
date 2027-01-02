@@ -570,7 +570,7 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
               </Button>}
               {rateOpen && (
                 <div className="fixed inset-0 z-[90] flex items-end" onClick={() => setRateOpen(false)}>
-                  <div className="w-full max-w-[420px] mx-auto rounded-t-3xl p-4 max-h-[80vh] overflow-y-auto" style={{ background: "var(--p-s1,#fff)", color: "var(--p-on,#111)", paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }} onClick={(e) => e.stopPropagation()}>
+                  <div className="w-full max-w-[420px] mx-auto rounded-t-3xl p-4 max-h-[80vh] overflow-y-auto" style={{ background: "var(--p-s1,#fff)", color: "var(--p-on,#111)", paddingBottom: "calc(env(safe-area-inset-bottom) + 48px)" }} onClick={(e) => e.stopPropagation()}>
                     {[3, 2, 1.5, 1.25, 1, 0.75, 0.5].map((r) => (
                       <Button key={r} onClick={() => { onUnlockSpeed(); setRate(r); videoRef.current?.rate(r); setRateOpen(false); }} className="flex w-full items-center justify-between py-3 text-[16px]" style={effRate === r ? { color: "#f97316", fontWeight: 700 } : undefined}>
                         <span>{r === 1 ? "1.0" : r}x</span>{effRate === r && <span>✓</span>}
