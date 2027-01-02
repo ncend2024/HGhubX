@@ -155,7 +155,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
   const [rateOpen, setRateOpen] = useState(false);
   const following = Boolean(activeSource && videoId && followList.some((i) => i.sourceId === activeSource.id && i.videoId === videoId));
   const onToggleFollow = () => {
-    if (!activeSource || !videoId) return;
+    if (!activeSource || !videoId || meta.episodes.length <= 1) return;
     const added = toggleFollow({ sourceId: activeSource.id, videoId, title: meta.title, cover: meta.cover, episodeCount: meta.episodes.length });
     toast(added ? "🔔 已加入追剧" : "🔕 已取消追剧", "info", "playback-hint");
   };
@@ -259,8 +259,9 @@ const FeedItemChrome = memo(function FeedItemChrome({
             {collected ? <IStarF size={27} className="hg-gold" /> : <IStar size={27} className="hg-ink hg-ov-shadow" />}
             <span className="text-[12px] text-white/95 hg-ov-shadow-strong">{collected ? "已藏" : "收藏"}</span>
           </Button>}
-          {kind === "video" && meta.episodes.length > 1 && (
-            <Button onClick={onToggleFollow} className="flex flex-col items-center gap-1 pressable" aria-pressed={following} aria-label="追剧">
+          {/* 详情未回来时 episodes 为空，先占位显示铃铛，避免延迟弹出；确认单集（电影）后才隐藏 */}
+          {kind === "video" && meta.episodes.length !== 1 && (
+            <Button onClick={onToggleFollow} disabled={meta.episodes.length === 0} className="flex flex-col items-center gap-1 pressable" aria-pressed={following} aria-label="追剧">
               {following ? <IBellF size={27} className="text-neon" /> : <IBell size={27} className="hg-ink hg-ov-shadow" />}
               <span className="text-[12px] text-white/95 hg-ov-shadow-strong">{following ? "已追" : "追剧"}</span>
             </Button>
@@ -400,7 +401,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
         <div className={`mobile-feed-bottom-chrome absolute inset-x-0 z-20 pointer-events-none ${scrubbing ? "" : "mobile-idle-chrome"}`}
           style={{ bottom: `calc(var(--mobile-feed-sab, var(--sab, 0px)) + ${bottomInset}px)` }}>
           {!clean && (
-            <div className={`mobile-video-meta-copy relative pb-1 flex items-center gap-2 transition-opacity duration-150 ${scrubbing ? "opacity-35" : ""}`}>
+            <div className={`mobile-video-meta-copy relative pb-0 -mb-2 flex items-center gap-2 transition-opacity duration-150 ${scrubbing ? "opacity-35" : ""}`}>
               <div className="flex-1 min-w-0">
                 {!!meta.author && (canOpenAuthor ? (
                   <div className="min-w-0">
