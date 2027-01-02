@@ -1692,6 +1692,15 @@ html.theme-light .ios-layer-reveal ~ .ios-mobile-nav:not([data-over-video=true])
   background:var(--ios-glass-solid);
   border-color:var(--ios-edge);
 }
+/* 老爷: 音轨弹窗挂在 root 上盖视频，半透明玻璃底深色文字看不清，改实底 */
+.ios-dialog.track-menu-dialog {
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  background:var(--ios-glass-solid);
+  color:var(--p-on);
+}
+.ios-dialog.track-menu-dialog .ios-button { color:var(--p-on); }
+.ios-dialog.track-menu-dialog .ios-button[aria-pressed="true"] { color:#fff; }
 :is(.plat-android,.plat-harmony,.plat-ios,.plat-linux) .ios-filter-menu,
 :is(.plat-android,.plat-harmony,.plat-ios,.plat-linux) .ios-sort-menu,
 .ios-sort-menu:is(.plat-android,.plat-harmony,.plat-ios,.plat-linux) {
