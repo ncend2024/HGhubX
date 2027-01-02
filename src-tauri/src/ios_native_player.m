@@ -14,6 +14,7 @@
 extern void hghubx_ios_media_set_in_process_player(int active);
 extern int hghubx_ios_media_allows_background_audio(void);
 extern void hghubx_ios_media_ensure_playback_for_in_process_player(int muted);
+extern void hghubx_ios_media_set_pip_active(int active);
 
 typedef void (*HGIosNativePipCallback)(int active, int dismissed);
 
@@ -29,6 +30,9 @@ static BOOL gSavedScrollOpaque = YES;
 static UIColor *gSavedScrollBg = nil;
 
 static void hg_emit_pip_state(int active, int dismissed) {
+    // Single native truth: the audio session learns PiP state directly from
+    // the player, never via a JS round-trip that may be suspended.
+    hghubx_ios_media_set_pip_active(active);
     HGIosNativePipCallback cb = gPipCallback;
     if (cb == NULL) return;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
@@ -185,6 +189,7 @@ static char *hg_json_cstr(id obj) {
 @property (nonatomic, assign) BOOL reachedEnd;
 @property (nonatomic, assign) BOOL failed;
 @property (nonatomic, assign) BOOL pipActive;
+@property (nonatomic, assign) BOOL autoPipEnabled;
 @property (nonatomic, assign) BOOL restoringFromPip;
 @property (nonatomic, assign) BOOL released;
 @property (nonatomic, strong) NSMutableArray<AVMediaSelectionOption *> *audioOptions;
@@ -229,6 +234,7 @@ static char *hg_json_cstr(id obj) {
     _desiredMuted = NO;
     _fitMode = 0;
     _rotationDeg = 0;
+    _autoPipEnabled = YES;
     _audioOptions = [NSMutableArray array];
     _subtitleOptions = [NSMutableArray array];
 
@@ -303,19 +309,6 @@ static char *hg_json_cstr(id obj) {
                                            strong.failed = YES;
                                            strong.wantPlay = NO;
                                        }];
-    id<NSObject> obsResign = [nc addObserverForName:UIApplicationWillResignActiveNotification
-                                         object:nil
-                                          queue:[NSOperationQueue mainQueue]
-                                     usingBlock:^(NSNotification *note) {
-                                         (void)note;
-                                         HGAVPlayback *strong = weakSelf;
-                                         if (!strong || strong.released || !strong.wantPlay) return;
-                                         if (strong.pipController && !strong.pipController.isPictureInPictureActive && strong.pipController.isPictureInPicturePossible) {
-                                             strong.pipActive = YES;
-                                             hg_emit_pip_state(1, 0);
-                                             [strong.pipController startPictureInPicture];
-                                         }
-                                     }];
     id<NSObject> obsBg = [nc addObserverForName:UIApplicationDidEnterBackgroundNotification
                                          object:nil
                                           queue:[NSOperationQueue mainQueue]
@@ -323,7 +316,11 @@ static char *hg_json_cstr(id obj) {
                                          (void)note;
                                          HGAVPlayback *strong = weakSelf;
                                          if (!strong || strong.released) return;
-                                         if (strong.pipActive || (strong.wantPlay && strong.pipController.isPictureInPicturePossible)) return;
+                                         if (strong.pipActive || strong.pipController.isPictureInPictureActive) return;
+                                         // System auto-PiP (canStartAutomaticallyFromInline) owns the
+                                         // transition: never pause here, even if isPictureInPicturePossible
+                                         // has not flipped yet at didEnterBackground time.
+                                         if (strong.wantPlay && strong.autoPipEnabled) return;
                                          if (strong.wantPlay && !strong.desiredMuted && hghubx_ios_media_allows_background_audio()) {
                                              // Apple TN2166: detach layer in background so iOS preserves audio playback.
                                              strong.playerLayer.player = nil;
@@ -342,7 +339,7 @@ static char *hg_json_cstr(id obj) {
                                              strong.playerLayer.player = strong.player;
                                          }
                                      }];
-    _observers = @[obsEnd, obsFail, obsResign, obsBg, obsFg];
+    _observers = @[obsEnd, obsFail, obsBg, obsFg];
 
     hghubx_ios_media_set_in_process_player(1);
     return self;
@@ -507,11 +504,22 @@ static char *hg_json_cstr(id obj) {
     }
 }
 
+- (void)setAutoPip:(BOOL)enabled {
+    self.autoPipEnabled = enabled;
+    if (@available(iOS 14.2, *)) {
+        self.pipController.canStartPictureInPictureAutomaticallyFromInline = enabled;
+    }
+}
+
 - (BOOL)togglePip:(BOOL)wantStart {
     if (self.released || self.pipController == nil) return NO;
     if (wantStart) {
         if (self.pipController.isPictureInPictureActive) return YES;
-        if (!self.pipController.isPictureInPicturePossible) return NO;
+        if (!self.pipController.isPictureInPicturePossible) {
+            self.pipActive = NO;
+            hg_emit_pip_state(0, 0);
+            return NO;
+        }
         self.pipActive = YES;
         hg_emit_pip_state(1, 0);
         [self.pipController startPictureInPicture];
@@ -641,6 +649,8 @@ static char *hg_json_cstr(id obj) {
         @"width": @((int)llround(sz.width)),
         @"height": @((int)llround(sz.height)),
         @"live": @(live),
+        @"pipActive": @(self.pipActive),
+        @"pipPossible": @(self.pipController.isPictureInPicturePossible),
     };
 }
 
@@ -898,6 +908,8 @@ static char *hg_execute_on_main(
             [cur setVolumeValue:x];
         } else if ([action isEqualToString:@"rate"]) {
             [cur setRateValue:x];
+        } else if ([action isEqualToString:@"autopip"]) {
+            [cur setAutoPip:(x >= 0.5)];
         } else if ([action isEqualToString:@"pip"]) {
             BOOL ok = [cur togglePip:(x >= 0.5)];
             return hg_json_cstr(@{ @"ok": @(ok) });
