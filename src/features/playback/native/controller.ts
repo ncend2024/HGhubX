@@ -149,7 +149,10 @@ export function startNative(
   }
   const stopRendering = usesUnderlay ? exposeTexture(player, host)
     : canvas ? renderFrames(player, canvas, clock, abort) : () => {};
-  const unpip = subscribeNativePip(applyPlay);
+  const unpip = subscribeNativePip(({ active }) => {
+    if (active && muted) mute(false);
+    applyPlay();
+  });
   const unsubEngine = subscribeNativeEngine(() => {
     const next = decoderMode();
     if (next !== activeDecoderMode) void applyDecoderMode(next);
