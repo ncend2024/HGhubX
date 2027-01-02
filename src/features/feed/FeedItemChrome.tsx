@@ -153,6 +153,7 @@ const FeedItemChrome = memo(function FeedItemChrome({
   const toast = useToast();
   const followList = useFollowSeries();
   const [rateOpen, setRateOpen] = useState(false);
+  useEffect(() => { if (!rateOpen) return; const t = window.setTimeout(() => setRateOpen(false), 4000); return () => window.clearTimeout(t); }, [rateOpen]);
   const following = Boolean(activeSource && videoId && followList.some((i) => i.sourceId === activeSource.id && i.videoId === videoId));
   const onToggleFollow = () => {
     if (!activeSource || !videoId || meta.episodes.length <= 1) return;
