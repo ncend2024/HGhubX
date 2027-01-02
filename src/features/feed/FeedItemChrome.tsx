@@ -70,6 +70,7 @@ type Props = {
   clean: boolean;
   controlsLocked: boolean;
   idle: boolean;
+  controlsFaded?: boolean;
   rotated: boolean;
   mode: "home" | "context";
   kind: "video" | "post";
@@ -138,7 +139,7 @@ type Props = {
 };
 
 const FeedItemChrome = memo(function FeedItemChrome({
-  isActive, pageActive = true, isDesktop, fs, clean, controlsLocked, idle, rotated, mode, kind, title, index, effectiveLength, bottomInset,
+  isActive, pageActive = true, isDesktop, fs, clean, controlsLocked, idle, controlsFaded = false, rotated, mode, kind, title, index, effectiveLength, bottomInset,
   curEp, duration, meta, videoId, post, desktopScrubbing = false,
   landscapeVideo, capsuleOn, zoom, setZoom,
   liked, collected, likePending, collectPending, heartBurst, likeCount, collectCount,
@@ -153,7 +154,9 @@ const FeedItemChrome = memo(function FeedItemChrome({
   const toast = useToast();
   const followList = useFollowSeries();
   const [rateOpen, setRateOpen] = useState(false);
-  useEffect(() => { if (!rateOpen) return; const t = window.setTimeout(() => setRateOpen(false), 4000); return () => window.clearTimeout(t); }, [rateOpen]);
+  // No private timer: the rate sheet rides the controls' idle timer and
+  // force-closes the moment the controls fade out, like every other menu.
+  useEffect(() => { if (controlsFaded) setRateOpen(false); }, [controlsFaded]);
   const following = Boolean(activeSource && videoId && followList.some((i) => i.sourceId === activeSource.id && i.videoId === videoId));
   const onToggleFollow = () => {
     if (!activeSource || !videoId || meta.episodes.length <= 1) return;
