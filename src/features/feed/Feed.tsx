@@ -227,6 +227,14 @@ export default function Feed({
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(wake, [playKey, fullscreen, wake]);
+  // 老爷: 自动连播到下一集时控制栏出现一次再淡出（原来的样子）；
+  // 无缝连播可能不换 playKey，单独盯集数变化。
+  const prevEpRef = useRef(curEp);
+  useEffect(() => {
+    if (prevEpRef.current === curEp) return;
+    prevEpRef.current = curEp;
+    if (active) wake();
+  }, [curEp, active, wake]);
 
   const post = posts[curId];
   const episodes = detail?.episodes || [];
