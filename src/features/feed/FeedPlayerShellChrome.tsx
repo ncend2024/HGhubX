@@ -177,6 +177,7 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
   const { capabilities, lineEpoch, activeSource } = useSourceState();
   const followList = useFollowSeries();
   const [rateOpen, setRateOpen] = useState(false);
+  useEffect(() => { if (!rateOpen) return; const t = window.setTimeout(() => setRateOpen(false), 4000); return () => window.clearTimeout(t); }, [rateOpen]);
   const { hiddenPlaybackButtons } = usePreferences();
   const portraitDock = usePortraitDock();
   const portraitDockSupported = isDesktop && isDesktopPortraitDockSupported();
