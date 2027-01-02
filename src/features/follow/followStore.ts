@@ -63,6 +63,26 @@ export function updateFollowEpisodeCounts(counts: Array<{ sourceId: string; vide
     return next !== undefined && next > 0 ? { ...i, episodeCount: next } : i;
   }));
 }
+/** 逐部查追剧最新集数（顺序请求，不并发压源站）；返回更新部数与新增集数 */
+export async function refreshFollowEpisodeCounts(
+  fetchDetail: (sourceId: string, videoId: number) => Promise<{ episodes?: unknown[] } | null>,
+): Promise<{ updatedShows: number; addedEpisodes: number }> {
+  const counts: Array<{ sourceId: string; videoId: number; episodeCount: number }> = [];
+  let updatedShows = 0;
+  let addedEpisodes = 0;
+  for (const item of load()) {
+    try {
+      const detail = await fetchDetail(item.sourceId, item.videoId);
+      const count = detail?.episodes?.length ?? 0;
+      if (count > 0) {
+        counts.push({ sourceId: item.sourceId, videoId: item.videoId, episodeCount: count });
+        if (count > item.episodeCount) { updatedShows++; addedEpisodes += count - item.episodeCount; }
+      }
+    } catch { /* 单部失败跳过 */ }
+  }
+  updateFollowEpisodeCounts(counts);
+  return { updatedShows, addedEpisodes };
+}
 /** 批量取消追剧（管理模式） */
 export function removeFollows(items: Array<{ sourceId: string; videoId: number }>) {
   if (!items.length) return;
