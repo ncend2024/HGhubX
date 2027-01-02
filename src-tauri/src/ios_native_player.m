@@ -325,6 +325,20 @@ static char *hg_json_cstr(id obj) {
                                                   strong.player.volume = strong.desiredVolume > 0.0001 ? strong.desiredVolume : 1.0f;
                                                   hghubx_ios_media_ensure_playback_for_in_process_player(0);
                                               }
+                                              // 老爷: 日志证实系统自动 PiP 从不启动（layer 在 WKWebView
+                                              // 下方，系统不认 inline 可见），切后台先被暂停。
+                                              // willResignActive 时显式启动；音频会话已由 hg_emit 原生通知。
+                                              // dismissed=3 表示当时 isPictureInPicturePossible 为 NO。
+                                              if (strong.wantPlay && strong.autoPipEnabled && !strong.pipActive
+                                                  && strong.pipController && !strong.pipController.isPictureInPictureActive) {
+                                                  if (strong.pipController.isPictureInPicturePossible) {
+                                                      strong.pipActive = YES;
+                                                      hg_emit_pip_state(1, 0);
+                                                      [strong.pipController startPictureInPicture];
+                                                  } else {
+                                                      hg_emit_pip_state(0, 3);
+                                                  }
+                                              }
                                           }];
     id<NSObject> obsBg = [nc addObserverForName:UIApplicationDidEnterBackgroundNotification
                                          object:nil
@@ -786,10 +800,11 @@ static char *hg_json_cstr(id obj) {
 - (void)pictureInPictureController:(AVPictureInPictureController *)controller
     failedToStartPictureInPictureWithError:(NSError *)error {
     (void)controller;
-    (void)error;
+    NSLog(@"[hghubx] PiP failedToStart: %@", error);
     self.pipActive = NO;
     self.restoringFromPip = NO;
-    hg_emit_pip_state(0, 0);
+    // dismissed=2: failedToStart, visible in the diagnostic log as pip.state
+    hg_emit_pip_state(0, 2);
 }
 
 - (void)releasePlayback {
