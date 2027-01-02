@@ -253,8 +253,8 @@ const FeedItemChrome = memo(function FeedItemChrome({
 
       {/* Mobile social actions and the playback settings entry. */}
       {!fs && !clean && !isDesktop && (
-        <div className="mobile-idle-chrome mobile-video-action-rail absolute z-30 flex flex-col items-center gap-[10px] pointer-events-none"
-          style={{ right: "calc(var(--feed-sar, var(--sar, 0px)) + 12px)", bottom: `calc(var(--mobile-feed-sab, var(--sab, 0px)) + ${bottomInset}px + var(--mobile-action-rail-clearance, 108px))` }}>
+        <div className="mobile-idle-chrome mobile-video-action-rail absolute z-30 flex flex-col items-center gap-[8px] pointer-events-none"
+          style={{ right: "calc(var(--feed-sar, var(--sar, 0px)) + 12px)", bottom: `calc(var(--mobile-feed-sab, var(--sab, 0px)) + ${bottomInset}px + var(--mobile-action-rail-clearance, 100px))` }}>
           {!isHidden("favorite") && <Button onClick={() => void onFav()} disabled={collectPending} aria-busy={collectPending} className="mobile-action-favorite flex flex-col items-center gap-1 pressable" aria-pressed={collected} aria-label={tr("common.favorites")}>
             {collected ? <IStarF size={27} className="hg-gold" /> : <IStar size={27} className="hg-ink hg-ov-shadow" />}
             <span className="text-[12px] text-white/95 hg-ov-shadow-strong">{collected ? "已藏" : "收藏"}</span>
