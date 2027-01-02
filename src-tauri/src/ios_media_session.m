@@ -1014,6 +1014,29 @@ void hghubx_ios_media_sync(int playing, int background_play, int muted, int buff
     }
 }
 
+void hghubx_ios_media_set_pip_active(int active) {
+    hg_ensure_initialized();
+    BOOL isPip = (active != 0);
+    BOOL shouldSync = NO;
+    @synchronized(gMediaLock) {
+        if (gPipActive == isPip && (!isPip || gDesiredAudioMode == HGAudioModeExclusivePlayback)) {
+            return;
+        }
+        gPipActive = isPip;
+        if (isPip) {
+            gSessionActive = YES;
+            gPauseDeactivateGen += 1;
+            gDesiredAudioMode = HGAudioModeExclusivePlayback;
+            gAudioNeedsReassert = YES;
+            gAudioModeEpoch += 1;
+            shouldSync = YES;
+        }
+    }
+    if (shouldSync) {
+        hg_schedule_audio_session_sync();
+    }
+}
+
 void hghubx_ios_media_set_in_process_player(int active) {
     hg_ensure_initialized();
     BOOL enabled = (active != 0);
