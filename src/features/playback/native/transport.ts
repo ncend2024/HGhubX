@@ -6,7 +6,7 @@ export type Clock = {
   time: number; duration: number; paused: boolean; ended: boolean;
   ready: boolean; error: boolean; width: number; height: number; live?: boolean;
 };
-type Action = "open" | "play" | "pause" | "close" | "status" | "volume" | "rate" | "fit" | "rotation" | "pip" | "seek" | "layout";
+type Action = "open" | "play" | "pause" | "close" | "status" | "volume" | "rate" | "fit" | "rotation" | "pip" | "autopip" | "seek" | "layout";
 
 // A command chain per lease preserves ordering (especially pause during startup).
 // Creating a new surface must not resurrect a disposed pending open.
