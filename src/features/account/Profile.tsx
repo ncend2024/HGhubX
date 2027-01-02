@@ -38,7 +38,7 @@ import { ActiveSourcePill } from "../../shared/ui/ActiveSourcePill";
 import { LocalSearchInput } from "../../shared/ui/LocalSearchInput";
 import { ScrollEdgeButtons } from "../../shared/ui/ScrollEdgeButtons";
 import AppUpdateDot from "../../shared/ui/AppUpdateDot";
-import { followNewCount, markFollowSeen, refreshFollowEpisodeCounts, removeFollows, useFollowSeries } from "../follow/followStore";
+import { followLastCheckAt, followNewCount, markFollowSeen, refreshFollowEpisodeCounts, removeFollows, useFollowSeries } from "../follow/followStore";
 import { MediaCard, VirtualMediaGrid } from "../../shared/ui/cards";
 import { classifyCoverAspect, type CoverAspect } from "../../shared/ui/coverFit";
 import { cardEpisodeLabel } from "../../shared/lib/episodeDisplay";
@@ -322,6 +322,10 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
   const urgentHydrateRef = useRef(false);
   const wakeTailRef = useRef<(() => void) | null>(null);
   const [pullRefreshing, setPullRefreshing] = useState(false);
+  const [followCheckAt, setFollowCheckAt] = useState(() => followLastCheckAt());
+  const followCheckLabel = followCheckAt
+    ? `上次刷新 ${new Date(followCheckAt).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}`
+    : "尚未刷新";
   const pullRefreshingRef = useRef(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [logoutBusy, setLogoutBusy] = useState(false);
@@ -445,6 +449,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
     if (tabRef.current === "follow") {
       try {
         const { updatedShows, addedEpisodes } = await refreshFollowEpisodeCounts((sourceId, videoId) => api.sourceVideoDetail(sourceId, videoId));
+        setFollowCheckAt(followLastCheckAt());
         if (updatedShows > 0) toast(`追剧已刷新，${updatedShows} 部更新 ${addedEpisodes} 集`, "ok", FAVORITE_REFRESH_TOAST_TAG);
         else toast("追剧已刷新，暂无新集更新", "info", FAVORITE_REFRESH_TOAST_TAG);
       } finally {
@@ -2533,6 +2538,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
                   {clearHistoryButton}
                 </div>
               )}
+              {tab === "follow" && followList.length > 0 && <span className="text-[12px] text-mut shrink-0">{followCheckLabel}</span>}
               {tab === "follow" && followList.length > 0 && manageButton}
             </div>
           </div>
@@ -2586,7 +2592,8 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
               </div>
             )}
             {tab === "follow" && followList.length > 0 && (
-              <div className="mt-2.5 shrink-0 flex items-center justify-end gap-1.5">
+              <div className="mt-2.5 shrink-0 flex items-center justify-between gap-1.5">
+                <span className="text-[12px] text-mut">{followCheckLabel}</span>
                 {manageButton}
               </div>
             )}
