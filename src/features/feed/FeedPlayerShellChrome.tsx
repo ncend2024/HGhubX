@@ -181,6 +181,8 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
   // No private timer: the rate sheet rides the controls' idle timer and
   // force-closes the moment the controls fade out, like every other menu.
   useEffect(() => { if (controlsFaded) setRateOpen(false); }, [controlsFaded]);
+  // 老爷: 更多里的弹幕面板也随控制栏淡出关闭
+  useEffect(() => { if (controlsFaded) setDanmakuOpen(false); }, [controlsFaded]);
   const { hiddenPlaybackButtons } = usePreferences();
   const portraitDock = usePortraitDock();
   const portraitDockSupported = isDesktop && isDesktopPortraitDockSupported();
