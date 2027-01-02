@@ -135,13 +135,18 @@ export function startNative(
   if (usesUnderlay) setNativeUnderlayActive(true);
   if (isIos) setIosNativeUnderlayActive(true);
   const unbindIosPip = isIos && getNativeCapabilities().backend === "avplayer"
-    ? registerIosNativePipController((wantStart) => {
+    ? registerIosNativePipController(async (wantStart) => {
         if (stopped || failed) return false;
         // 老爷: optimistic, else visibilitychange pauses before native event arrives
         if (wantStart) setIosNativePipActive(true);
-        return player.pip(wantStart);
+        const ok = await player.pip(wantStart);
+        if (!ok && wantStart) setIosNativePipActive(false);
+        return ok;
       })
     : () => {};
+  if (isIos) {
+    void player.send("autopip", localStorage.getItem("hghubx_auto_pip_v1") !== "0" ? 1 : 0);
+  }
   const stopRendering = usesUnderlay ? exposeTexture(player, host)
     : canvas ? renderFrames(player, canvas, clock, abort) : () => {};
   const unpip = subscribeNativePip(applyPlay);
@@ -229,7 +234,9 @@ export function startNative(
       // OS/native backend paused playback externally (headphone unplug, audio-focus loss, lifecycle).
       clock.paused = true;
       sentPlay = false;
-      if (visible()) wanted = false;
+      // A system pause while hidden (PiP transition, backgrounding) is not a
+      // user pause: keep the play intent so PiP/foreground can resume.
+      if (visible() && !document.hidden) wanted = false;
       buffering = false;
       waitingSince = 0;
       event("pause");
