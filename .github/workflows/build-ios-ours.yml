@@ -34,7 +34,7 @@ jobs:
           HGHUBX_IOS_MPV: "1"
         run: |
           BASE="$(node -p "require('./src-tauri/tauri.conf.json').version.split('+')[0]")"
-          VERSION="${BASE}+plaza0.9.3"
+          VERSION="${BASE}+plaza0.9.4"
           node scripts/set-version.mjs "$BASE"
           node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('package.json','utf8'));j.version='$VERSION';fs.writeFileSync('package.json',JSON.stringify(j,null,2)+'\n')"
           echo "Building HGhubX $VERSION"
