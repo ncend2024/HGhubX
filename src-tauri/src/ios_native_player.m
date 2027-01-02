@@ -309,6 +309,23 @@ static char *hg_json_cstr(id obj) {
                                            strong.failed = YES;
                                            strong.wantPlay = NO;
                                        }];
+    id<NSObject> obsResign = [nc addObserverForName:UIApplicationWillResignActiveNotification
+                                              object:nil
+                                               queue:[NSOperationQueue mainQueue]
+                                          usingBlock:^(NSNotification *note) {
+                                              (void)note;
+                                              HGAVPlayback *strong = weakSelf;
+                                              if (!strong || strong.released) return;
+                                              // 老爷: muted autoplay still auto-PiPs, unmuting itself.
+                                              // A muted player has no active audio session, so system
+                                              // PiP may never become possible; unmute before backgrounding.
+                                              if (strong.wantPlay && strong.autoPipEnabled && strong.desiredMuted) {
+                                                  strong.desiredMuted = NO;
+                                                  strong.player.muted = NO;
+                                                  strong.player.volume = strong.desiredVolume > 0.0001 ? strong.desiredVolume : 1.0f;
+                                                  hghubx_ios_media_ensure_playback_for_in_process_player(0);
+                                              }
+                                          }];
     id<NSObject> obsBg = [nc addObserverForName:UIApplicationDidEnterBackgroundNotification
                                          object:nil
                                           queue:[NSOperationQueue mainQueue]
@@ -339,7 +356,7 @@ static char *hg_json_cstr(id obj) {
                                              strong.playerLayer.player = strong.player;
                                          }
                                      }];
-    _observers = @[obsEnd, obsFail, obsBg, obsFg];
+    _observers = @[obsEnd, obsFail, obsResign, obsBg, obsFg];
 
     hghubx_ios_media_set_in_process_player(1);
     return self;
@@ -734,6 +751,12 @@ static char *hg_json_cstr(id obj) {
 - (void)pictureInPictureControllerWillStartPictureInPicture:(AVPictureInPictureController *)controller {
     (void)controller;
     // 老爷: mark active at willStart, else background observer pauses before DidStart fires.
+    if (self.desiredMuted) {
+        self.desiredMuted = NO;
+        self.player.muted = NO;
+        self.player.volume = self.desiredVolume > 0.0001 ? self.desiredVolume : 1.0f;
+        hghubx_ios_media_ensure_playback_for_in_process_player(0);
+    }
     self.pipActive = YES;
     hg_emit_pip_state(1, 0);
 }
