@@ -125,9 +125,11 @@ export default function Feed({
   const [barScrubbing, setBarScrubbing] = useState(false);
   const [desktopScrubbing, setDesktopScrubbing] = useState(false);
   // Controls are manual-reveal only during playback (autoplay / automatic
-  // episode or source switches never show them); pause, error, scrubbing and
-  // open panels still force them visible. Loading (duration === 0) does not.
-  const forceControlsVisible = paused || !!err || barScrubbing || desktopScrubbing || !!panel || !!quickMenu || tagMenu || searching || shortcutsOpen;
+  // episode or source switches never show them); pause, error and scrubbing
+  // still force them visible. Loading (duration === 0) does not, and neither
+  // do open panels/menus: they ride the same idle timer as the controls, so
+  // when the controls fade out every open overlay is force-closed below.
+  const forceControlsVisible = paused || !!err || barScrubbing || desktopScrubbing;
   const { idle, setIdle, wake, wakeNav, arm, phase, navPhase, fadeOpacity, stageProps } = useFsIdle(isDesktop, fs, prefs.fsIdleSecs, prefs.idleControlsTransparency,
     playerRootRef, !active || controlsLocked || forceControlsVisible, forceControlsVisible);
   useHomeNavIdle(!isDesktop && mode === "home" && active && effectiveVideoIds.length > 0, navPhase, fadeOpacity, wakeNav);
@@ -163,6 +165,29 @@ export default function Feed({
   const blocked = filtering && tagsReady ? blockReason(currentTags) : null;
   const allowed = !filtering || (tagsReady && !blocked);
   const closePanels = useCallback(() => { setPanel(null); setQuickMenu(null); setTagMenu(false); setShortcutsOpen(false); }, [setPanel]);
+  // Menus/panels appear together with the controls, so they share the
+  // controls' idle timer: the moment the controls fade out, any open
+  // overlay (episodes/comments/detail/more, quality/line menus, search,
+  // tag menu, shortcuts) is force-closed. Interacting with an overlay
+  // resets the idle timer via the stage activity handlers in fsIdle;
+  // typing in search/comments re-arms instead of closing mid-input.
+  useEffect(() => {
+    if (!active || phase === "visible") return;
+    if (!panel && !quickMenu && !tagMenu && !searching && !shortcutsOpen) return;
+    const el = document.activeElement;
+    const typing = el instanceof HTMLTextAreaElement
+      || (el instanceof HTMLInputElement && !["range", "checkbox", "radio", "button", "submit"].includes(el.type))
+      || (el instanceof HTMLElement && el.isContentEditable);
+    if (typing) {
+      wake();
+      return;
+    }
+    setPanel(null);
+    setQuickMenu(null);
+    setTagMenu(false);
+    setSearching(false);
+    setShortcutsOpen(false);
+  }, [active, phase, panel, quickMenu, tagMenu, searching, shortcutsOpen, wake]);
   const openPreferences = () => { closePanels(); push({ kind: "settings", section: "content" }); };
   const openTagMenu = (selected: string[] = []) => { setTagSelection(selected); setPanel(null); setTagMenu(true); };
   const openTag = (tag: string) => { closePanels(); push({ kind: "tag", tag, name: tag }); };
