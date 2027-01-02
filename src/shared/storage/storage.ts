@@ -207,12 +207,12 @@ export function writeBoldTextPreference(pref: BoldTextPreference): void {
   }
 }
 
-/** 读取后台播放开关（默认开启）；仅显式关闭（"0"）时返回 false，存储不可用时安全回退 true。 */
+/** 读取后台播放开关（默认关闭）；存储不可用时安全返回 false。 */
 export function readBackgroundPlay(): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEYS.backgroundPlay) !== "0";
+    return localStorage.getItem(STORAGE_KEYS.backgroundPlay) === "1";
   } catch {
-    return true;
+    return false;
   }
 }
 
