@@ -332,10 +332,10 @@ export default function SourceManager({
 
   useEffect(() => {
     if (!open || !state?.sources.length) return;
-    const today = new Date().toDateString();
     try {
-      if (localStorage.getItem("hghubx.sourceAutoUpdateDay") === today) return;
-      localStorage.setItem("hghubx.sourceAutoUpdateDay", today);
+      const last = Number(localStorage.getItem("hghubx.sourceAutoUpdateAt") || 0);
+      if (Date.now() - last < 12 * 3600 * 1000) return;
+      localStorage.setItem("hghubx.sourceAutoUpdateAt", String(Date.now()));
     } catch { return; }
     void (async () => {
       try {
