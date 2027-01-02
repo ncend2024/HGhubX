@@ -38,7 +38,7 @@ import { ActiveSourcePill } from "../../shared/ui/ActiveSourcePill";
 import { LocalSearchInput } from "../../shared/ui/LocalSearchInput";
 import { ScrollEdgeButtons } from "../../shared/ui/ScrollEdgeButtons";
 import AppUpdateDot from "../../shared/ui/AppUpdateDot";
-import { followNewCount, markFollowSeen, toggleFollow, useFollowSeries } from "../follow/followStore";
+import { followNewCount, markFollowSeen, removeFollows, updateFollowEpisodeCounts, useFollowSeries } from "../follow/followStore";
 import { MediaCard, VirtualMediaGrid } from "../../shared/ui/cards";
 import { classifyCoverAspect, type CoverAspect } from "../../shared/ui/coverFit";
 import { cardEpisodeLabel } from "../../shared/lib/episodeDisplay";
@@ -329,6 +329,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
   const logoutPending = useRef(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectedFavKeys, setSelectedFavKeys] = useState<string[]>([]);
+  const [selectedFollowKeys, setSelectedFollowKeys] = useState<string[]>([]);
   const [managing, setManaging] = useState(false);
   const [localQuery, setLocalQuery] = useState("");
   const localSearchRef = useRef<HTMLInputElement>(null);
@@ -352,6 +353,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
       setManaging(false);
       setSelectedIds([]);
       setSelectedFavKeys([]);
+      setSelectedFollowKeys([]);
       setLocalQuery("");
     },
   });
@@ -440,6 +442,30 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
     const current = () => mounted.current && accountGeneration() === generation && actionRevision.current === revision;
     pullRefreshingRef.current = true;
     setPullRefreshing(true);
+    if (tabRef.current === "follow") {
+      try {
+        const counts: Array<{ sourceId: string; videoId: number; episodeCount: number }> = [];
+        let updatedShows = 0;
+        let addedEpisodes = 0;
+        for (const item of followList) {
+          try {
+            const detail = await api.sourceVideoDetail(item.sourceId, item.videoId);
+            const count = detail?.episodes?.length ?? 0;
+            if (count > 0) {
+              counts.push({ sourceId: item.sourceId, videoId: item.videoId, episodeCount: count });
+              if (count > item.episodeCount) { updatedShows++; addedEpisodes += count - item.episodeCount; }
+            }
+          } catch { /* 单部失败跳过 */ }
+        }
+        updateFollowEpisodeCounts(counts);
+        if (updatedShows > 0) toast(`追剧已刷新，${updatedShows} 部更新 ${addedEpisodes} 集`, "ok", FAVORITE_REFRESH_TOAST_TAG);
+        else toast("追剧已刷新，暂无新集更新", "info", FAVORITE_REFRESH_TOAST_TAG);
+      } finally {
+        pullRefreshingRef.current = false;
+        if (mounted.current) setPullRefreshing(false);
+      }
+      return;
+    }
     setFailedIds([]);
     setOtherFailedKeys([]);
     otherHydrateAttemptedRef.current.clear();
@@ -903,7 +929,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
   const showingPosts = anyPostsSupported && tab === "fav" && favKind === "post";
   showingPostsRef.current = showingPosts;
   const refreshFavorites = tab === "fav" && !showingPosts;
-  const selectionMode = managing || (tab === "fav" ? selectedFavKeys.length > 0 : selectedIds.length > 0);
+  const selectionMode = managing || (tab === "fav" ? selectedFavKeys.length > 0 : tab === "follow" ? selectedFollowKeys.length > 0 : selectedIds.length > 0);
   const effectiveSourceFilter = isMultiSource ? favSourceFilter : (activeSource?.id ?? "all");
   const favoriteOrderMap = useMemo(
     () => readFavoriteOrderMap(),
@@ -1920,6 +1946,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
     setManaging(false);
     setSelectedIds([]);
     setSelectedFavKeys([]);
+    setSelectedFollowKeys([]);
     setRemoveError("");
   };
   const toggleManaging = () => {
@@ -1942,6 +1969,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
       setManaging(false);
       setSelectedIds([]);
       setSelectedFavKeys([]);
+      setSelectedFollowKeys([]);
       setLocalQuery("");
       setRemoveOpen(false);
       setRemoveError("");
@@ -1953,12 +1981,19 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
     window.addEventListener("hg:profile-reset", reset);
     return () => window.removeEventListener("hg:profile-reset", reset);
   }, []);
-  const selectedCount = tab === "fav" ? selectedFavKeys.length : selectedIds.length;
+  const followKeyOf = (i: { sourceId: string; videoId: number }) => `${i.sourceId}:${i.videoId}`;
+  const selectedFollowKeySet = new Set(selectedFollowKeys);
+  const toggleFollowSelection = (key: string) =>
+    setSelectedFollowKeys((prev) => prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]);
+  const selectedCount = tab === "fav" ? selectedFavKeys.length : tab === "follow" ? selectedFollowKeys.length : selectedIds.length;
   const allSelected = tab === "fav"
     ? (favEntries.length > 0 && favEntries.every((entry) => selectedFavKeySet.has(entry.key)))
-    : (ids.length > 0 && ids.every((id) => selectedSet.has(id)));
+    : tab === "follow"
+      ? (followList.length > 0 && followList.every((i) => selectedFollowKeySet.has(followKeyOf(i))))
+      : (ids.length > 0 && ids.every((id) => selectedSet.has(id)));
   const selectAll = () => {
     if (tab === "fav") setSelectedFavKeys(favEntries.map((entry) => entry.key));
+    else if (tab === "follow") setSelectedFollowKeys(followList.map(followKeyOf));
     else setSelectedIds([...ids]);
   };
   const confirmRemoveSelected = async () => {
@@ -1970,6 +2005,16 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
     setRemoving(true); setRemoveError("");
     try {
       if (!current()) return;
+      if (tab === "follow") {
+        const targets = followList.filter((i) => selectedFollowKeySet.has(followKeyOf(i)));
+        removeFollows(targets);
+        if (!current()) return;
+        setManaging(false);
+        setSelectedFollowKeys([]);
+        setRemoveOpen(false);
+        toast(`已取消追剧 ${targets.length} 部`, "info");
+        return;
+      }
       if (tab === "history") {
         const targets = [...selectedIds];
         const targetSet = new Set(targets);
@@ -2097,9 +2142,9 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
       activeIndex={tabIndex}
     >
       {([["fav", tr("account.favorites")], ["history", tr("account.watchHistory")]] as const).map(([k, l]) => (
-        <Button aria-pressed={tab === k} key={k} onClick={() => { setTab(k); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setLocalQuery(""); }}>{l}</Button>
+        <Button aria-pressed={tab === k} key={k} onClick={() => { setTab(k); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setSelectedFollowKeys([]); setLocalQuery(""); }}>{l}</Button>
       ))}
-      <Button aria-pressed={tab === "follow"} onClick={() => { setTab("follow"); setManaging(false); setLocalQuery(""); }}>
+      <Button aria-pressed={tab === "follow"} onClick={() => { setTab("follow"); setManaging(false); setSelectedIds([]); setSelectedFavKeys([]); setSelectedFollowKeys([]); setLocalQuery(""); }}>
         我的追剧{followNewCount(followList) > 0 ? ` ${followNewCount(followList)}` : ""}
       </Button>
     </SegmentedControl>
@@ -2501,6 +2546,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
                   {clearHistoryButton}
                 </div>
               )}
+              {tab === "follow" && followList.length > 0 && manageButton}
             </div>
           </div>
         ) : (
@@ -2552,6 +2598,11 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
                 </div>
               </div>
             )}
+            {tab === "follow" && followList.length > 0 && (
+              <div className="mt-2.5 shrink-0 flex items-center justify-end gap-1.5">
+                {manageButton}
+              </div>
+            )}
           </>
         )}
         {hasLocalQuery && (favoritesStillUnknown || unhydratedCount > 0) && (
@@ -2568,9 +2619,9 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
         {selectionMode && <div role="region" aria-label={tr("common.batchManage")} className="sticky top-0 z-20 -mx-[var(--ios-page-inset)] mt-2 shrink-0 flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-[var(--ios-edge)] bg-bg px-[var(--ios-page-inset)] py-2 text-[13px]">
           <span className="font-semibold text-on tabular-nums min-w-0">{tr("account.selected", selectedCount)}</span>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 min-w-0">
-            <Button disabled={allSelected || (tab === "fav" ? !favEntries.length : !ids.length)} className="min-h-11 px-2 text-primary disabled:opacity-40" onClick={selectAll}>{tr("common.selectAll")}</Button>
+            <Button disabled={allSelected || (tab === "fav" ? !favEntries.length : tab === "follow" ? !followList.length : !ids.length)} className="min-h-11 px-2 text-primary disabled:opacity-40" onClick={selectAll}>{tr("common.selectAll")}</Button>
             <Button className="min-h-11 px-2 text-primary" onClick={exitSelectionMode}>{tr("common.cancel")}</Button>
-            <Button variant="danger" disabled={!selectedCount} className="min-h-11 rounded-(--r-ctl) px-3.5" onClick={() => { setRemoveError(""); setRemoveOpen(true); }}>{tr("common.remove")}</Button>
+            <Button variant="danger" disabled={!selectedCount} className="min-h-11 rounded-(--r-ctl) px-3.5" onClick={() => { setRemoveError(""); setRemoveOpen(true); }}>{tab === "follow" ? "取消追剧" : tr("common.remove")}</Button>
           </div>
         </div>}
 
@@ -2610,14 +2661,16 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
             followSorted.length ? (
               <div className="grid grid-cols-2 gap-3">
                 {followSorted.map((i) => (
-                  <div key={`${i.sourceId}:${i.videoId}`} className="relative">
-                  <MediaCard title={i.title} cover={i.cover} coverSourceId={i.sourceId}
+                  <MediaCard key={followKeyOf(i)} title={i.title} cover={i.cover} coverSourceId={i.sourceId}
                     badge={`全 ${i.episodeCount} 集`} badgeTone={i.episodeCount > i.seenEpisodes ? "update" : "default"}
                     subtitle={i.episodeCount > i.seenEpisodes ? "有新集" : undefined}
-                    onOpen={() => { markFollowSeen(i.sourceId, i.videoId, i.episodeCount);
-                      void activateSourceAndPush(i.sourceId, { kind: "feed", videoIds: [i.videoId], index: 0, title: i.title }); }} />
-                  <Button onClick={() => toggleFollow(i)} className="absolute right-2 top-2 rounded-full px-2 py-1 text-[11px] text-white" style={{ background: "rgba(18,18,20,.72)" }}>取消追剧</Button>
-                  </div>
+                    selectionMode={selectionMode} selected={selectedFollowKeySet.has(followKeyOf(i))}
+                    onLongPress={() => { setManaging(true); if (!selectedFollowKeySet.has(followKeyOf(i))) toggleFollowSelection(followKeyOf(i)); }}
+                    onOpen={() => {
+                      if (selectionMode) { toggleFollowSelection(followKeyOf(i)); return; }
+                      markFollowSeen(i.sourceId, i.videoId, i.episodeCount);
+                      void activateSourceAndPush(i.sourceId, { kind: "feed", videoIds: [i.videoId], index: 0, title: i.title });
+                    }} />
                 ))}
               </div>
             ) : <Empty icon={<IBell size={24} />} title="还没有追剧" sub="去播放页点铃铛添加" />
@@ -2800,17 +2853,19 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
       <ConfirmDialog
         open={removeOpen}
         onClose={() => { if (!removalPending.current) setRemoveOpen(false); }}
-        title={tab === "history" ? tr("account.deleteSelectedWatchHistory") : tr("account.unfavoriteSelectedItems")}
+        title={tab === "follow" ? "取消追剧" : tab === "history" ? tr("account.deleteSelectedWatchHistory") : tr("account.unfavoriteSelectedItems")}
         label={tr("account.batchRemove")}
         body={
           <p className="text-[14px] text-mut">
-            {tab === "history"
-              ? tr("account.deleteSelectedWatchHistoryItems", selectedCount)
-              : tr("account.removeSelectedItemsFromFavoritesWatch", selectedCount)}
-            {user && (tab === "history" ? accountFeatures.history : accountFeatures.favorites) ? tr("account.bothCloudDataAndLocalCache") : tr("account.thisActionOnlyModifiesLocalRecords")}
+            {tab === "follow"
+              ? `将选中的 ${selectedCount} 部取消追剧？`
+              : tab === "history"
+                ? tr("account.deleteSelectedWatchHistoryItems", selectedCount)
+                : tr("account.removeSelectedItemsFromFavoritesWatch", selectedCount)}
+            {tab !== "follow" && user && (tab === "history" ? accountFeatures.history : accountFeatures.favorites) ? tr("account.bothCloudDataAndLocalCache") : tab !== "follow" ? tr("account.thisActionOnlyModifiesLocalRecords") : ""}
           </p>
         }
-        confirmLabel={removing ? tr("account.removing") : tr("common.remove2")}
+        confirmLabel={tab === "follow" ? "取消追剧" : removing ? tr("account.removing") : tr("common.remove2")}
         busy={removing}
         error={removeError}
         onConfirm={confirmRemoveSelected}
