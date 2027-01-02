@@ -1913,29 +1913,6 @@ const AppBody = memo(function AppBody({ sourceOverlayOpen, onOpenSourceSwitcher 
   const duo = useViewportLayout(isMobile);
   useViewportRootSync(duo, isMobile);
   const availableTabs = useAvailableTabs();
-  const resumeDoneRef = useRef(false);
-  useEffect(() => {
-    if (resumeDoneRef.current) return;
-    try { if (localStorage.getItem("hghubx.resumeOnLaunch") !== "1") return; } catch { return; }
-    let tries = 0;
-    const t = window.setInterval(() => { tries++; if (tries > 10) { window.clearInterval(t); return; }
-      if (resumeDoneRef.current) return;
-      let hist = [...getHistorySnapshot()];
-      try {
-        const raw = localStorage.getItem("hghubx_source_library_v1");
-        if (raw) { const parsed = JSON.parse(raw); const buckets = parsed?.buckets || {}; for (const b of Object.values(buckets) as any[]) { if (Array.isArray(b?.history)) hist.push(...b.history); } }
-        const acc = localStorage.getItem("hghubx_accounts_v1");
-        if (acc) { const parsed = JSON.parse(acc); for (const b of Object.values(parsed?.accounts || {}) as any[]) { if (Array.isArray(b?.history)) hist.push(...b.history); } }
-      } catch { /* ignore */ }
-      hist = hist.sort((a, b) => b.at - a.at);
-      const row = hist.find((h) => h.dur > 0 ? h.t < h.dur - 10 && (h.t > 5 || h.ep > 1) : h.t > 5 || h.ep > 1);
-      if (!row) return;
-      window.clearInterval(t);
-      resumeDoneRef.current = true;
-      push({ kind: "feed", videoIds: [row.id], index: 0, title: "继续观看", startEp: row.ep, startTime: row.t > 1 ? row.t : undefined });
-    }, 1000);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const mainRef = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState(false);
   const [homeNavIdle, setHomeNavIdle] = useState<HomeNavIdle | null>(null);
