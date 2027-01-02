@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Button, Input, SegmentedControl, Surface } from "../../shared/ui/ios/controls";
 import { Toggle } from "../../shared/ui/ui";
 import {
-  IBoltF, IClock, IClose, IComment, ICompress, IDanmaku, IExpand, IGlobe, IHeart, IHeartF,
+  IBell, IBellF, IBoltF, IClock, IClose, IComment, ICompress, IDanmaku, IExpand, IGlobe, IHeart, IHeartF,
   IList, ILockF, IMoon, IPip, IRefresh, IStar, IStarF, IVertSwap, IVol, IVolMute,
 } from "../../shared/ui/icons";
 import { tr } from "../../shared/i18n";
@@ -75,6 +75,8 @@ export type PlaybackSettingsPanelProps = {
   liked?: boolean;
   likePending?: boolean;
   onLike?: () => void | Promise<void>;
+  following?: boolean;
+  onToggleFollow?: () => void;
   canComments?: boolean;
   onOpenComments?: () => void;
   canSwipeEpisode?: boolean;
@@ -100,7 +102,7 @@ export function PlaybackSettingsPanel({
   hasMedia = true, playbackDisabled = false,
   muted = false, onToggleMuted, onLock,
   collected = false, collectPending = false, onFav,
-  liked = false, likePending = false, onLike,
+  liked = false, likePending = false, onLike, following = false, onToggleFollow,
   canComments = false, onOpenComments,
   canSwipeEpisode = false, swipeEp = false, onToggleSwipe,
   canEpisodes = false, onOpenEpisodes,
@@ -194,18 +196,16 @@ export function PlaybackSettingsPanel({
       onClick: onToggleFullscreen,
     });
   }
-  if (fs && onLike) {
+  if (fs && onToggleFollow) {
     tiles.push({
-      id: "like",
-      label: liked ? tr("feed.liked") : tr("common.likes"),
-      ariaLabel: tr("common.likes"),
-      icon: liked ? <IHeartF size={18} /> : <IHeart size={18} />,
-      active: liked,
+      id: "follow",
+      label: following ? "已追" : "追剧",
+      ariaLabel: "追剧",
+      icon: following ? <IBellF size={18} /> : <IBell size={18} />,
+      active: following,
       tone: "like",
       toggle: true,
-      disabled: likePending,
-      busy: likePending,
-      onClick: () => { void onLike(); },
+      onClick: onToggleFollow,
     });
   }
   if (fs && onFav) {
