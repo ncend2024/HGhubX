@@ -75,6 +75,7 @@ type Props = {
   fs: boolean;
   clean: boolean;
   idle: boolean;
+  controlsFaded?: boolean;
   rotated: boolean;
   vpLandscape: boolean;
   theater: boolean;
@@ -161,7 +162,7 @@ type Props = {
 
 export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
   videoRef, barRef, playbackClock,
-  isDesktop, active, fs, idle, rotated, vpLandscape, theater, setTheater, fullscreen, controlsLocked,
+  isDesktop, active, fs, idle, controlsFaded = false, rotated, vpLandscape, theater, setTheater, fullscreen, controlsLocked,
   paused, duration, rate, setRate, effRate, gestureCue, lockedRate, onUnlockSpeed,
   muted, setMuted, volume, setVolume, swipeEp, setSwipeEp, preferHevc, setPreferHevc, hasHevc = false, hasQuality = true,
   qualityPlan, qualityOptions: rawQualityOptions, activeQuality: rawActiveQuality = null, qualityMode: rawQualityMode, qualityPillLabel: rawQualityPillLabel,
@@ -177,7 +178,9 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
   const { capabilities, lineEpoch, activeSource } = useSourceState();
   const followList = useFollowSeries();
   const [rateOpen, setRateOpen] = useState(false);
-  useEffect(() => { if (!rateOpen) return; const t = window.setTimeout(() => setRateOpen(false), 4000); return () => window.clearTimeout(t); }, [rateOpen]);
+  // No private timer: the rate sheet rides the controls' idle timer and
+  // force-closes the moment the controls fade out, like every other menu.
+  useEffect(() => { if (controlsFaded) setRateOpen(false); }, [controlsFaded]);
   const { hiddenPlaybackButtons } = usePreferences();
   const portraitDock = usePortraitDock();
   const portraitDockSupported = isDesktop && isDesktopPortraitDockSupported();
@@ -855,14 +858,14 @@ export const FeedPlayerShellChrome = memo(function FeedPlayerShellChrome({
 });
 
 /* 片头片尾「跳」按钮（老爷）：清晰度/搜视频旁，半透明毛玻璃弹窗向左下浮，浅深色适配，按剧缓存 */
-function SeriesSkipButton({ seriesTitle, getPlayTime, getDuration }: { seriesTitle?: string; getPlayTime?: () => number; getDuration?: () => number }) {
+function SeriesSkipButton({ seriesTitle, getPlayTime, getDuration, controlsFaded = false }: { seriesTitle?: string; getPlayTime?: () => number; getDuration?: () => number; controlsFaded?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [idleTick, setIdleTick] = useState(0);
-  useEffect(() => { if (!open) return; const t = window.setTimeout(() => setOpen(false), 4000); return () => window.clearTimeout(t); }, [open, idleTick]);
+  // No private timer: rides the controls' idle timer, closes on fade-out.
+  useEffect(() => { if (controlsFaded) setOpen(false); }, [controlsFaded]);
   const [skip, setSkip] = useState(() => getSeriesSkip(seriesTitle || "") ?? { intro: 0, outro: 0 });
   useEffect(() => { setSkip(getSeriesSkip(seriesTitle || "") ?? { intro: 0, outro: 0 }); }, [seriesTitle]);
   if (!seriesTitle) return null;
-  const save = (next: { intro: number; outro: number }) => { setSkip(next); setSeriesSkip(seriesTitle, next); setIdleTick((v) => v + 1); };
+  const save = (next: { intro: number; outro: number }) => { setSkip(next); setSeriesSkip(seriesTitle, next); };
   const pill = { borderRadius: 999, padding: "0 10px", height: 36, minHeight: 36, fontSize: 13, lineHeight: "36px", background: "rgba(255,255,255,.14)", color: "#fff", whiteSpace: "nowrap" as const };
   const row = (label: string, key: "intro" | "outro") => (
     <div className="grid items-center gap-2" style={{ gridTemplateColumns: "36px 40px 52px 40px 76px" }}>
@@ -891,7 +894,7 @@ function SeriesSkipButton({ seriesTitle, getPlayTime, getDuration }: { seriesTit
 }
 
 export const FeedMobileTopTools = memo(function FeedMobileTopTools({
-  isDesktop, controlsLocked, active, fs, idle, rotated, vpLandscape = false, clean, inline = false,
+  isDesktop, controlsLocked, active, fs, idle, controlsFaded = false, rotated, vpLandscape = false, clean, inline = false,
   currentQuality, onToggleQuality, qualityPlan, qualityOptions: rawQualityOptions, activeQuality: rawActiveQuality = null,
   qualityMode: rawQualityMode, qualityPillLabel: rawQualityPillLabel,
   onSelectQuality, qualityMenuOpen = false, onOpenQualityMenu,
@@ -903,6 +906,7 @@ export const FeedMobileTopTools = memo(function FeedMobileTopTools({
   active: boolean;
   fs: boolean;
   idle: boolean;
+  controlsFaded?: boolean;
   rotated: boolean;
   vpLandscape?: boolean;
   clean: boolean;
@@ -967,7 +971,7 @@ export const FeedMobileTopTools = memo(function FeedMobileTopTools({
           ? "calc(max(var(--sab, 0px), var(--native-sab, 0px), env(safe-area-inset-bottom, 0px)) + 12px)"
           : "calc(max(var(--sar, 0px), var(--native-sar, 0px), env(safe-area-inset-right, 0px)) + 12px)",
       }}>
-      <SeriesSkipButton seriesTitle={seriesTitle} getPlayTime={getPlayTime} getDuration={getDuration} />
+      <SeriesSkipButton seriesTitle={seriesTitle} getPlayTime={getPlayTime} getDuration={getDuration} controlsFaded={controlsFaded} />
       {onSearch && !fs && <Button type="button" aria-label={searchLabel ?? tr("common.search")} onClick={onSearch} className="feed-context-search pressable">
         <ISearch size={14} /><span>{searchLabel ?? tr("common.search")}</span>
       </Button>}
