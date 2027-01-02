@@ -312,6 +312,7 @@ static char *hg_json_cstr(id obj) {
                                          if (!strong || strong.released || !strong.wantPlay) return;
                                          if (strong.pipController && !strong.pipController.isPictureInPictureActive && strong.pipController.isPictureInPicturePossible) {
                                              strong.pipActive = YES;
+                                             hg_emit_pip_state(1, 0);
                                              [strong.pipController startPictureInPicture];
                                          }
                                      }];
