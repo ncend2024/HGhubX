@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { isIos } from "../../shared/api/api";
+import { tracePlayback } from "../../shared/diagnostics/playbackDiagnostics";
 
 export type NativePipEventDetail = {
   active: boolean;
@@ -216,6 +217,7 @@ function applyNativePipState(active: boolean, dismissed: boolean): void {
     setPipTargetVideo(activeTargetVideo);
   }
   if (prevActive !== active || dismissed) {
+    tracePlayback("pip.state", { active, dismissed });
     const detail: NativePipEventDetail = { active, dismissed };
     for (const listener of listeners) {
       try {
