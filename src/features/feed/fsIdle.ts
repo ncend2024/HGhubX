@@ -17,7 +17,21 @@ export function useHomeNavIdle(active: boolean, phase: IdlePhase, fadeOpacity: n
   }, [active, publish]);
 }
 
-/** One two-stage timer for ordinary and fullscreen Feed playback. */
+/**
+ * One two-stage timer for ordinary and fullscreen Feed playback.
+ *
+ * Playback controls are manual-reveal only: they start hidden and stay hidden
+ * through autoplay, automatic episode/source switches and resume, until the
+ * user taps the surface (or uses the mouse/keyboard on desktop). `arm()` only
+ * (re)schedules the fade-out from the current phase and never reveals;
+ * `wake()` is the explicit manual reveal. Pause/error/panel states force the
+ * controls visible via `forceVisible`; when that lifts (resume, panel close)
+ * the controls show once and then fade on the usual timer.
+ *
+ * The home bottom navigation keeps its original behaviour (visible on entry,
+ * then fade/hide) on a separate phase sharing the same timer, so making the
+ * controls manual-only does not hide the tab bar from the start.
+ */
 export function useFsIdle(
   isDesktop: boolean,
   fs: boolean,
@@ -25,24 +39,27 @@ export function useFsIdle(
   transparency: number,
   rootRef: RefObject<HTMLDivElement | null>,
   suspended: boolean,
+  forceVisible = false,
 ) {
   const [idle, setIdle] = useState(false); // User-requested clean screen, independent of automatic idle.
-  const [timedPhase, setTimedPhase] = useState<IdlePhase>("visible");
+  const [timedPhase, setTimedPhase] = useState<IdlePhase>("hidden");
+  const [navTimedPhase, setNavTimedPhase] = useState<IdlePhase>("visible");
   const enabled = delaySecs > 0 && !suspended;
-  const phase = enabled ? timedPhase : "visible";
+  const phase: IdlePhase = delaySecs <= 0 || forceVisible ? "visible" : timedPhase;
+  const navPhase: IdlePhase = delaySecs <= 0 || forceVisible ? "visible" : navTimedPhase;
   const options = useRef({ enabled, delaySecs });
   options.current = { enabled, delaySecs };
   const phaseRef = useRef<IdlePhase>(phase);
   phaseRef.current = phase;
+  const navPhaseRef = useRef<IdlePhase>(navPhase);
+  navPhaseRef.current = navPhase;
   const lastPointerArmRef = useRef(0);
   const timer = useRef<number | undefined>(undefined);
   const consumeSurfaceClick = useRef(false);
 
   const stop = useCallback(() => window.clearTimeout(timer.current), []);
-  const arm = useCallback(() => {
-    lastPointerArmRef.current = performance.now();
+  const schedule = useCallback(() => {
     stop();
-    setTimedPhase("visible");
     const canFade = () => {
       if (!options.current.enabled || document.hidden) return false;
       const focus = document.activeElement;
@@ -53,17 +70,48 @@ export function useFsIdle(
     if (!canFade()) return;
     timer.current = window.setTimeout(() => {
       if (!canFade()) return;
-      setTimedPhase("faded");
-      timer.current = window.setTimeout(() => setTimedPhase(canFade() ? "hidden" : "visible"), FADE_HOLD_MS);
+      setTimedPhase((prev) => (prev === "hidden" ? prev : "faded"));
+      setNavTimedPhase((prev) => (prev === "hidden" ? prev : "faded"));
+      timer.current = window.setTimeout(() => {
+        if (!canFade()) {
+          setTimedPhase((prev) => (prev === "hidden" ? prev : "visible"));
+          setNavTimedPhase((prev) => (prev === "hidden" ? prev : "visible"));
+          return;
+        }
+        setTimedPhase("hidden");
+        setNavTimedPhase("hidden");
+      }, FADE_HOLD_MS);
     }, options.current.delaySecs * 1000);
   }, [isDesktop, rootRef, stop]);
-  const wake = useCallback(() => { setIdle(false); arm(); }, [arm]);
+  // Reschedule fade-out without revealing: automatic transitions (autoplay,
+  // episode/source switch, returning to foreground) must not show controls.
+  const arm = useCallback(() => {
+    lastPointerArmRef.current = performance.now();
+    if (phaseRef.current === "hidden" && navPhaseRef.current === "hidden") {
+      stop();
+      return;
+    }
+    schedule();
+  }, [schedule, stop]);
+  // Explicit manual reveal (tap, mouse move, keyboard focus, unlock, ...).
+  const wake = useCallback(() => {
+    setIdle(false);
+    setTimedPhase("visible");
+    setNavTimedPhase("visible");
+    schedule();
+  }, [schedule]);
+  // Bottom-navigation activity reveals only the navigation, not the controls.
+  const wakeNav = useCallback(() => {
+    setNavTimedPhase("visible");
+    schedule();
+  }, [schedule]);
   const onPointerMove = useCallback(() => {
     if (!isDesktop) return;
     const now = performance.now();
     if (phaseRef.current === "visible" && now - lastPointerArmRef.current < 200) return;
-    arm();
-  }, [isDesktop, arm]);
+    lastPointerArmRef.current = now;
+    wake();
+  }, [isDesktop, wake]);
 
   useEffect(() => {
     arm();
@@ -71,16 +119,31 @@ export function useFsIdle(
     return () => { stop(); document.removeEventListener("visibilitychange", arm); };
   }, [arm, stop, delaySecs, enabled, fs]);
 
+  // Leaving a forced-visible state (resume from pause, closing a panel,
+  // clearing an error) shows the controls once, then they fade as usual
+  // instead of vanishing in the same frame playback resumes.
+  const wasForceVisible = useRef(forceVisible);
+  useEffect(() => {
+    const was = wasForceVisible.current;
+    wasForceVisible.current = forceVisible;
+    if (was && !forceVisible && delaySecs > 0) wake();
+  }, [forceVisible, delaySecs, wake]);
+
   const activity: DOMAttributes<HTMLDivElement> = {
-    onFocusCapture: arm,
+    onFocusCapture(event) {
+      let keyboard = false;
+      try { keyboard = event.target instanceof Element && event.target.matches(":focus-visible"); } catch { /* ignore */ }
+      if (keyboard) wake();
+      else arm();
+    },
     onBlurCapture: arm,
     onPointerMove: isDesktop ? onPointerMove : undefined,
-    onWheelCapture: arm,
+    onWheelCapture: wake,
     onPointerDownCapture(event) {
       const surface = event.target instanceof Element && !!event.target.closest("[data-playback-surface]");
       if (!isDesktop && surface) return; // The gesture handler must first see the idle state.
       consumeSurfaceClick.current = isDesktop && phase === "hidden" && surface;
-      arm();
+      wake();
     },
     onClickCapture(event) {
       if (!consumeSurfaceClick.current) return;
@@ -96,5 +159,5 @@ export function useFsIdle(
     "data-idle-controls": phase,
     style: { "--idle-controls-opacity": fadeOpacity } as CSSProperties,
   };
-  return { idle, setIdle, wake, arm, phase, fadeOpacity, stageProps };
+  return { idle, setIdle, wake, wakeNav, arm, phase, navPhase, fadeOpacity, stageProps };
 }
