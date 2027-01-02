@@ -5,7 +5,7 @@ import { isPostCard } from "../../shared/api/cardKind";
 import { isSiteAccessError, isSiteVerificationRequired } from "../../shared/api/errorFormat";
 import type { VideoCard } from "../../shared/api/types";
 import { playbackLogEnabled, tracePlayback } from "../../shared/diagnostics/playbackDiagnostics";
-import { useAccountScope, useNavigationActions, usePlaybackChrome, useSourceState, useToast } from "../../shared/model/store";
+import { getHistorySnapshot, useAccountScope, useNavigationActions, usePlaybackChrome, useSourceState, useToast } from "../../shared/model/store";
 import { ISearch } from "../../shared/ui/icons";
 import { Empty } from "../../shared/ui/ui";
 import { ActiveSourcePill } from "../../shared/ui/ActiveSourcePill";
@@ -465,10 +465,31 @@ export default function Home({ active, bottomInset }: { active: boolean; bottomI
   }, [active, sessionReady, feedScope, snapshotKey, lineEpoch, items.length, load]);
   useEffect(() => { if (active && items.length) setFeedMounted(true); }, [active, items.length]);
 
+  // 老爷: 打开直接续播 = 把最新历史注入首页首条继续播，不跳转；
+  // 关闭则正常随机推荐。只在首次启动算一次，手动刷新后不再注入。
+  const resumeRowRef = useRef<{ id: number; ep: number; t: number } | null | undefined>(undefined);
+  if (resumeRowRef.current === undefined && sessionReady && sourceId) {
+    resumeRowRef.current = null;
+    try {
+      if (localStorage.getItem("hghubx.resumeOnLaunch") === "1") {
+        const hist = [...getHistorySnapshot()];
+        try {
+          const raw = localStorage.getItem("hghubx_source_library_v1");
+          const bucket = raw ? JSON.parse(raw)?.buckets?.[sourceId] : null;
+          if (Array.isArray(bucket?.history)) hist.push(...bucket.history);
+        } catch { /* ignore */ }
+        hist.sort((a, b) => b.at - a.at);
+        const row = hist.find((h) => h.dur > 0 ? h.t < h.dur - 10 && (h.t > 5 || h.ep > 1) : h.t > 5 || h.ep > 1);
+        if (row) resumeRowRef.current = { id: row.id, ep: row.ep, t: row.t };
+      }
+    } catch { /* ignore */ }
+  }
+  const resumeRow = refreshCycle === 0 ? resumeRowRef.current ?? null : null;
   const ids = useMemo(() => {
     const blocked = new Set(excluded.revision === revision && excluded.epoch === lineEpoch ? excluded.ids : []);
-    return items.filter(item => !blocked.has(item.id) && !blockReason(item.tags)).map(item => item.id);
-  }, [items, excluded, revision, lineEpoch, blockReason]);
+    const list = items.filter(item => !blocked.has(item.id) && !blockReason(item.tags)).map(item => item.id);
+    return resumeRow ? [resumeRow.id, ...list.filter((id) => id !== resumeRow.id)] : list;
+  }, [items, excluded, revision, lineEpoch, blockReason, resumeRow]);
   const onBlocked = useCallback((id: number) => setExcluded(previous => {
     const ids = previous.revision === revision && previous.epoch === lineEpoch ? previous.ids : [];
     return ids.includes(id) ? previous : { revision, epoch: lineEpoch, ids: [...ids, id] };
@@ -519,6 +540,7 @@ export default function Home({ active, bottomInset }: { active: boolean; bottomI
           <ErrorBoundary name="home-feed" edition="standard" resetKeys={[refreshCycle, feedScope]} onReset={() => setRefreshCycle((cycle) => cycle + 1)}>
             <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center"><Loader className="w-9 h-9 spinner" /></div>}>
               <Feed key={refreshCycle} videoIds={ids} mode="home" active={active} bottomInset={bottomInset} onBlocked={onBlocked}
+                startEp={resumeRow?.ep} startTime={resumeRow && resumeRow.t > 1 ? resumeRow.t : undefined}
                 onNearEnd={handleNearEnd} />
             </Suspense>
           </ErrorBoundary>
