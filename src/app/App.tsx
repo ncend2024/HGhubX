@@ -28,7 +28,7 @@ import {
 } from "../shared/model/quickOverlays";
 import { ActiveSourcePill } from "../shared/ui/ActiveSourcePill";
 import { api, APP_VERSION, isMobile, platform, selfTest, type SourceCookiesUpdatedEvent } from "../shared/api/api";
-import { refreshFollowEpisodeCounts } from "../features/follow/followStore";
+import { followLastCheckAt, refreshFollowEpisodeCounts } from "../features/follow/followStore";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import {
@@ -281,7 +281,8 @@ const TabBar = memo(function TabBar({ swipe, homeIdle, duoEdge = "bottom", retur
   useEffect(() => {
     if (followCheckDoneRef.current) return;
     followCheckDoneRef.current = true;
-    // 老爷: 打开 App 自动查一次追剧更新，延迟几秒不和首页加载抢；有新集才提示
+    // 老爷: 打开 App 自动查追剧更新，6 小时内查过就跳过；延迟几秒不和首页加载抢，有新集才提示
+    if (Date.now() - followLastCheckAt() < 6 * 60 * 60 * 1000) return;
     const t = window.setTimeout(() => {
       void refreshFollowEpisodeCounts((sourceId, videoId) => api.sourceVideoDetail(sourceId, videoId))
         .then(({ updatedShows, addedEpisodes }) => {
