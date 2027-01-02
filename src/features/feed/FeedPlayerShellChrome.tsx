@@ -946,6 +946,7 @@ export const FeedMobileTopTools = memo(function FeedMobileTopTools({
   const showFsMute = fs && !!onToggleMuted && !isHidden("mute");
   const showFsLock = fs && !!onLock && !isHidden("lockControls");
   const showFsPip = fs && isManualPipSupported() && !playbackDisabled && !isHidden("pip");
+  const showHalfPip = !fs && isManualPipSupported() && !playbackDisabled && !isHidden("pip");
   const showFsMore = fs && !!onOpenMore;
   const hasDynamicQualities = Boolean(qualityOptions && qualityOptions.length >= 2 && onSelectQuality);
   const isLegacyTwoQuality = hasDynamicQualities && qualityMode === "legacy" && qualityOptions!.length === 2;
@@ -972,6 +973,16 @@ export const FeedMobileTopTools = memo(function FeedMobileTopTools({
           : "calc(max(var(--sar, 0px), var(--native-sar, 0px), env(safe-area-inset-right, 0px)) + 12px)",
       }}>
       <SeriesSkipButton seriesTitle={seriesTitle} getPlayTime={getPlayTime} getDuration={getDuration} controlsFaded={controlsFaded} />
+      {showHalfPip && (
+        <Button type="button"
+          aria-label={tr("player.pip")} title={tr("player.pip")}
+          onClick={() => toggleUniversalPip(getActivePipTargetVideo(), {
+            onNotice: (msg) => toast(msg, "info", "playback-hint"),
+          })}
+          className="feed-top-tool-btn pressable">
+          <IPip size={16} />
+        </Button>
+      )}
       {onSearch && !fs && <Button type="button" aria-label={searchLabel ?? tr("common.search")} onClick={onSearch} className="feed-context-search pressable">
         <ISearch size={14} /><span>{searchLabel ?? tr("common.search")}</span>
       </Button>}
