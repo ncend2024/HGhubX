@@ -534,7 +534,7 @@ export default function Feed({
   const inlineTopTools = !isDesktop && (fs || mode === "context");
   const mobileTopTools = useMemo(() => (!isDesktop ? (
     <FeedMobileTopTools inline={inlineTopTools}
-      isDesktop={isDesktop} controlsLocked={controlsLocked} active={active && !searching} fs={fs} idle={chromeIdle}
+      isDesktop={isDesktop} controlsLocked={controlsLocked} active={active && !searching} fs={fs} idle={chromeIdle} controlsFaded={phase !== "visible"}
       rotated={rotated} vpLandscape={vpLandscape} clean={clean} currentQuality={playUrl ? (preferHevc && hevcUrl && playUrl === hevcUrl ? "HD" : "SD") : null}
       qualityPlan={quality.plan} onSelectQuality={quality.plan.canSwitch ? quality.onSelectQuality : undefined}
       qualityMenuOpen={quickMenu === "quality"} onOpenQualityMenu={cb.onOpenQualityMenu}
@@ -547,7 +547,7 @@ export default function Feed({
       seriesTitle={kind === "video" ? detail?.title : undefined} getPlayTime={() => playbackClock.getSnapshot()} getDuration={() => duration} rate={effRate} onRate={() => { unlockSpeed(); const rates=[0.5,0.75,1,1.25,1.5,2,3]; const next=rates[(rates.indexOf(effRate)+1)%rates.length] ?? 1; setRate(next); videoRef.current?.rate(next); }}
     />
   ) : null), [
-    isDesktop, inlineTopTools, controlsLocked, active, searching, fs, chromeIdle, rotated, vpLandscape, clean,
+    isDesktop, inlineTopTools, controlsLocked, active, searching, fs, chromeIdle, phase, rotated, vpLandscape, clean,
     playUrl, preferHevc, hevcUrl, quality.plan, quality.onSelectQuality, quickMenu, cb.onOpenQualityMenu,
     muted, cb.onToggleMuted, kind, post?.video_url, lockControls, cb.onOpenMore, canPlayMedia, mode,
     capabilities.search, cb.onOpenSearch, detail?.title, playbackClock,
@@ -658,7 +658,7 @@ export default function Feed({
                 )}
 
                 {isActive && <FeedItemChrome
-                  isActive={isActive} pageActive={active} isDesktop={isDesktop} fs={fs} clean={clean} controlsLocked={controlsLocked} idle={chromeIdle} rotated={rotated} mode={mode} kind={kind}
+                  isActive={isActive} pageActive={active} isDesktop={isDesktop} fs={fs} clean={clean} controlsLocked={controlsLocked} idle={chromeIdle} controlsFaded={phase !== "visible"} rotated={rotated} mode={mode} kind={kind}
                   title={title} index={index} effectiveLength={effectiveVideoIds.length} bottomInset={bottomInset}
                   curEp={curEp} duration={duration} meta={meta} videoId={curId} post={post} desktopScrubbing={desktopScrubbing}
                   landscapeVideo={landscapeVideo} capsuleOn={capsuleOn} zoom={zoom} setZoom={setZoom}
@@ -687,7 +687,7 @@ export default function Feed({
 
         <FeedPlayerShellChrome
           videoRef={videoRef} barRef={barRef} playbackClock={playbackClock} danmaku={danmaku}
-          isDesktop={isDesktop} active={active && !searching} fs={fs} idle={chromeIdle} rotated={rotated} vpLandscape={vpLandscape}
+          isDesktop={isDesktop} active={active && !searching} fs={fs} idle={chromeIdle} controlsFaded={phase !== "visible"} rotated={rotated} vpLandscape={vpLandscape}
           theater={theater} setTheater={setTheater} fullscreen={fullscreen} controlsLocked={controlsLocked}
           paused={paused} duration={duration} rate={rate} setRate={setRate} effRate={effRate} gestureCue={cue} lockedRate={lockedRate} onUnlockSpeed={unlockSpeed}
           muted={muted} setMuted={setMuted} volume={volume} setVolume={setVolume} swipeEp={swipeEp} setSwipeEp={setSwipeEp}
