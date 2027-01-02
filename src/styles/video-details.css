@@ -154,7 +154,8 @@ html.theme-light .video-details-score-pill { background:rgb(138 86 0 / .10); bor
 button.feed-current-quality::after { content:""; position:absolute; inset:-4px; }
 .feed-current-quality.is-hd { border-color:rgb(255 255 255 / .42); }
 .feed-current-quality.is-open { background:rgba(255,255,255,.94) !important; color:#14161d; border-color:transparent; text-shadow:none; }
-.feed-current-quality.is-static { min-width:auto !important; min-inline-size:auto !important; height:auto; min-height:0 !important; min-block-size:0 !important; padding:2px 6px; border-color:transparent; background:rgb(12 15 22 / .28); color:rgb(255 255 255 / .72); font-size:11px; font-weight:var(--hg-fw-700, 700); letter-spacing:.05em; -webkit-backdrop-filter:none; backdrop-filter:none; pointer-events:none; }
+/* 老爷: 清晰度静态态也加外框，和搜视频一致 */
+.feed-current-quality.is-static { min-width:44px !important; min-inline-size:44px !important; height:36px; min-height:36px !important; min-block-size:36px !important; padding:0 10px; border:1px solid rgb(255 255 255 / .24); background:rgb(12 15 22 / .68); color:#fff; font-size:12.5px; font-weight:var(--hg-fw-800, 800); letter-spacing:.03em; pointer-events:none; }
 .feed-top-tool-btn.ios-button { position:relative; display:inline-flex; align-items:center; justify-content:center; width:36px; min-width:36px !important; min-inline-size:36px !important; height:36px; min-height:36px !important; min-block-size:36px !important; padding:0; border:1px solid rgb(255 255 255 / .24); border-radius:11px; background:rgb(12 15 22 / .68); color:#fff; box-shadow:none; }
 .feed-top-tool-btn.ios-button::after { content:""; position:absolute; inset:-4px; }
 .feed-top-tool-btn.ios-button.is-active { background:rgba(255,255,255,.92); color:#14161d; border-color:transparent; }
