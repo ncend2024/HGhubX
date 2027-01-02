@@ -1,7 +1,7 @@
 import { Button, SegmentedControl, TextArea } from "../../shared/ui/ios/controls";
 import { Loader } from "../../shared/ui/ios/effects";
 import { lazy, memo, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, APP_VERSION, hostOf, isMobile, isPictureEnhanceSupported, logLine, platform, type CacheStatsReport } from "../../shared/api/api";
+import { api, APP_VERSION, hostOf, isIos, isMobile, isPictureEnhanceSupported, logLine, platform, type CacheStatsReport } from "../../shared/api/api";
 import { formatUserError } from "../../shared/api/errorFormat";
 import { useAccount, useHistory, useNavigationStack, usePreferences, useSourceState, useToast } from "../../shared/model/store";
 import { sourceDisplayName } from "../../shared/model/sourceOrganization";
@@ -433,7 +433,7 @@ export default function Settings({ onBack, wide, initialSection }: { onBack?: ()
   const hasPictureEnhance = isPictureEnhanceSupported();
   const hasAmbientGlow = isAmbientGlowSupported();
   const hasBalanceVolume = isBalanceVolumeSupported();
-  const hasAutoPip = isNativePipSupported();
+  const hasAutoPip = isNativePipSupported() || isIos;
   const [autoQualityDrop, setAutoQualityDrop] = useState(() => { try { return localStorage.getItem("hghubx.autoQualityDrop") !== "0"; } catch { return true; } });
   const [autoSourceSwitch, setAutoSourceSwitch] = useState(() => { try { return localStorage.getItem("hghubx.autoSourceSwitch") === "1"; } catch { return false; } });
   const [autoLandscapeFs, setAutoLandscapeFs] = useState(() => { try { return localStorage.getItem("hghubx.autoLandscapeFs") === "1"; } catch { return false; } });
