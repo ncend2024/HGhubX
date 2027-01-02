@@ -1700,7 +1700,7 @@ html.theme-light .ios-layer-reveal ~ .ios-mobile-nav:not([data-over-video=true])
   color:var(--p-on);
 }
 .ios-dialog.track-menu-dialog .ios-button { color:var(--p-on); }
-.ios-dialog.track-menu-dialog .ios-button[aria-pressed="true"] { color:#fff; }
+.ios-dialog.track-menu-dialog .ios-button[aria-pressed="true"] { color:var(--p-on-primary); }
 :is(.plat-android,.plat-harmony,.plat-ios,.plat-linux) .ios-filter-menu,
 :is(.plat-android,.plat-harmony,.plat-ios,.plat-linux) .ios-sort-menu,
 .ios-sort-menu:is(.plat-android,.plat-harmony,.plat-ios,.plat-linux) {
