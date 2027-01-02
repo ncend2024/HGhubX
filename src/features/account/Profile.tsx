@@ -38,7 +38,7 @@ import { ActiveSourcePill } from "../../shared/ui/ActiveSourcePill";
 import { LocalSearchInput } from "../../shared/ui/LocalSearchInput";
 import { ScrollEdgeButtons } from "../../shared/ui/ScrollEdgeButtons";
 import AppUpdateDot from "../../shared/ui/AppUpdateDot";
-import { followNewCount, markFollowSeen, removeFollows, updateFollowEpisodeCounts, useFollowSeries } from "../follow/followStore";
+import { followNewCount, markFollowSeen, refreshFollowEpisodeCounts, removeFollows, useFollowSeries } from "../follow/followStore";
 import { MediaCard, VirtualMediaGrid } from "../../shared/ui/cards";
 import { classifyCoverAspect, type CoverAspect } from "../../shared/ui/coverFit";
 import { cardEpisodeLabel } from "../../shared/lib/episodeDisplay";
@@ -444,20 +444,7 @@ function ProfileContent({ wide, active }: { wide: boolean; active: boolean }) {
     setPullRefreshing(true);
     if (tabRef.current === "follow") {
       try {
-        const counts: Array<{ sourceId: string; videoId: number; episodeCount: number }> = [];
-        let updatedShows = 0;
-        let addedEpisodes = 0;
-        for (const item of followList) {
-          try {
-            const detail = await api.sourceVideoDetail(item.sourceId, item.videoId);
-            const count = detail?.episodes?.length ?? 0;
-            if (count > 0) {
-              counts.push({ sourceId: item.sourceId, videoId: item.videoId, episodeCount: count });
-              if (count > item.episodeCount) { updatedShows++; addedEpisodes += count - item.episodeCount; }
-            }
-          } catch { /* 单部失败跳过 */ }
-        }
-        updateFollowEpisodeCounts(counts);
+        const { updatedShows, addedEpisodes } = await refreshFollowEpisodeCounts((sourceId, videoId) => api.sourceVideoDetail(sourceId, videoId));
         if (updatedShows > 0) toast(`追剧已刷新，${updatedShows} 部更新 ${addedEpisodes} 集`, "ok", FAVORITE_REFRESH_TOAST_TAG);
         else toast("追剧已刷新，暂无新集更新", "info", FAVORITE_REFRESH_TOAST_TAG);
       } finally {
