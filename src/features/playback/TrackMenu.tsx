@@ -102,7 +102,7 @@ export function TrackMenu({ video, row }: Props) {
           <IChevR size={15} className="shrink-0 text-mut" aria-hidden="true" />
         </>
       ) : <ILayers size={16} />}</Button>
-    {owner && <Modal open onClose={close} label={title} width={480}>
+    {owner && <Modal open onClose={close} label={title} width={480} className="track-menu-dialog">
       <DialogHeader title={title} onClose={close} />
       <div className="scroll-y max-h-[60vh] overflow-y-auto grid gap-4 p-4 text-on">
         {showDecoderSwitch && (
